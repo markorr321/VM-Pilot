@@ -2639,8 +2639,6 @@ function Show-ResetDialog {
     </Border>
     <TextBox x:Name="ItemList" Style="{StaticResource OutputBox}" Margin="0,12,0,0" MaxHeight="170" TextWrapping="NoWrap"
              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
-    <TextBlock Style="{StaticResource HintText}" Margin="2,10,0,0"
-               Text="Records in Intune / Autopilot / Entra ID are not removed. To remove those too, use CLEANUP VMs with 'Also remove records' before resetting."/>
     <TextBlock x:Name="ResetStatus" FontSize="12" Foreground="#C0C0C0" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed"/>
     <ProgressBar x:Name="ResetBar" Height="4" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">

@@ -198,16 +198,20 @@ function Invoke-VMPilotReset {
     $say = { param($t) if ($Progress) { & $Progress $t } }
 
     $pick = @($Inventory | Where-Object { $Keys -contains $_.Key })
-    foreach ($vm in @(($pick | Where-Object Key -eq 'VMs').Data)) {
+    # Where-Object drops the $null that @() makes of "no VMs category picked"
+    # (or an empty one) -- otherwise the loop runs once with no VM and
+    # Remove-VMPilotVM fails on an empty -Name.
+    $vmsToRemove = @(($pick | Where-Object Key -eq 'VMs').Data | Where-Object { $_ -and $_.Name })
+    foreach ($vm in $vmsToRemove) {
         & $say "Removing VM $($vm.Name)…"
         Remove-VMPilotVM -Name $vm.Name
         if (Get-VM -Name $vm.Name -ErrorAction SilentlyContinue) { $failed += "VM $($vm.Name)" }
     }
 
-    $files = @($pick | Where-Object Key -ne 'VMs' | ForEach-Object { $_.Data })
+    $files = @($pick | Where-Object Key -ne 'VMs' | ForEach-Object { $_.Data } | Where-Object { $_ })
     if ($pick.Key -contains 'Parents') {
         # wimserv.exe often keeps a freshly built parent open.
-        foreach ($p in @(($pick | Where-Object Key -eq 'Parents').Data | Where-Object { $_ -like '*.vhdx' })) {
+        foreach ($p in @(($pick | Where-Object Key -eq 'Parents').Data | Where-Object { $_ -and $_ -like '*.vhdx' })) {
             Dismount-VHD -Path $p -ErrorAction SilentlyContinue
         }
         Get-Process wimserv -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
