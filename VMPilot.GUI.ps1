@@ -949,7 +949,11 @@ $script:VMPath             = 'C:\VMs'
 # Release table, language list and parent naming -- shared with the builder
 # so both always agree on what a parent VHDX is called.
 . (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1')
-$script:CatalogDirs        = @((Join-Path $PSScriptRoot 'catalogs'), 'C:\Tools\WinVHDX\catalogs')
+# Settings, parent build records, which VMs are VM-Pilot's, reset and update
+# checks -- shared with the builder and Reset-VMPilot.ps1.
+. (Join-Path $PSScriptRoot 'VMPilotState.ps1')
+$script:CatalogDirs        = @((Join-Path $PSScriptRoot 'catalogs'), $VMPilotPaths.Catalogs)
+$script:Settings           = Get-VMPilotSettings
 $script:FilesToCopy        = @('C:\Autopilot CSV Collection\AutoPilotHWID-Collection.bat')
 $script:SearchPattern      = 'AutoPilotHWID*'   # Offline v1 — hash CSV
 $script:SearchPatternV2    = 'AutoPilotID*'     # Offline v2 — identifier CSV
@@ -997,10 +1001,35 @@ $xaml = @"
     </Grid.RowDefinitions>
 
     <!-- Title -->
-    <StackPanel Grid.Row="0" Margin="0,0,0,22">
-      <TextBlock Text="VM-Pilot" FontSize="26" FontWeight="SemiBold"/>
-      <TextBlock Text="Spin up a fresh Hyper-V VM and collect its AutoPilot hardware hash or device identifier." Foreground="#909090" FontSize="13" Margin="0,6,0,0"/>
-    </StackPanel>
+    <Grid Grid.Row="0" Margin="0,0,0,22">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="VM-Pilot" FontSize="26" FontWeight="SemiBold"/>
+        <TextBlock Text="Spin up a fresh Hyper-V VM and collect its AutoPilot hardware hash or device identifier." Foreground="#909090" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+      <!-- Settings: E713 is the gear in Segoe Fluent Icons (Windows 11) and
+           Segoe MDL2 Assets (Windows 10). -->
+      <Button Grid.Column="1" x:Name="SettingsButton" ToolTip="Settings" Cursor="Hand"
+              VerticalAlignment="Top" Margin="12,2,0,0" Width="36" Height="36" Focusable="False">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent" CornerRadius="6">
+              <TextBlock x:Name="Glyph" Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                         FontSize="18" Foreground="#A8A8A8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHover}"/>
+                <Setter TargetName="Glyph" Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+      </Button>
+    </Grid>
 
     <!-- Mode (left) + Language (right) -->
     <Grid Grid.Row="1" Margin="0,0,0,18">
@@ -1387,7 +1416,10 @@ function Get-SelectedLanguage {
 # choice when that release offers it. Every release currently publishes the
 # same 38 languages, but the list comes from the catalog rather than assuming.
 function Update-LanguageList {
-    $keep  = Get-SelectedLanguage
+    # -Prefer picks a language explicitly (restoring saved choices);
+    # otherwise the current one is kept when the release offers it.
+    param([string]$Prefer)
+    $keep  = if ($Prefer) { $Prefer } else { Get-SelectedLanguage }
     $langs = @()
     try { $langs = @(Get-VMPilotMediaLanguages -Release (Get-SelectedRelease) -CatalogDir $script:CatalogDirs) } catch { }
     if (-not $langs) { $langs = @([pscustomobject]@{ Code = 'en-us'; Name = 'English (United States)' }) }
@@ -1420,6 +1452,19 @@ function Get-ParentVhdxPath {
 # get no hint until the build kicked off. So: say whether the selected parent
 # is ready, and name the release on the SETUP button itself. Call this
 # whenever the selection changes or a parent VHDX may have appeared/disappeared.
+# Update state per parent, memoised: it parses a catalog XML, and the status
+# is redrawn on every selection change. Cleared whenever the catalog or a
+# parent may have changed (launch check, wizard, reset).
+$script:UpdateStateCache = @{}
+function Get-ParentUpdateState {
+    param([Parameter(Mandatory)][string]$VhdxPath)
+    if (-not $script:UpdateStateCache.ContainsKey($VhdxPath)) {
+        $script:UpdateStateCache[$VhdxPath] = try { Get-VMPilotUpdateState -VhdxPath $VhdxPath -CatalogDir $script:CatalogDirs }
+                                              catch { [pscustomobject]@{ State = 'Unknown'; Current = $null; Latest = $null } }
+    }
+    $script:UpdateStateCache[$VhdxPath]
+}
+
 function Update-ReleaseStatus {
     $rel   = Get-SelectedRelease
     $lang  = Get-SelectedLanguage
@@ -1431,10 +1476,21 @@ function Update-ReleaseStatus {
     # 2N (the odd columns are the 6px gutters), matching the segment grid above.
     $idx = [array]::IndexOf($script:SupportedReleases, $rel)
     [System.Windows.Controls.Grid]::SetColumn($ReleaseStatusPanel, 2 * [Math]::Max($idx, 0))
-    if (Test-Path $vhdx -PathType Leaf) {
+    $upd = if ((Test-Path $vhdx -PathType Leaf) -and $script:Settings.CheckForUpdates) { Get-ParentUpdateState $vhdx } else { $null }
+    if ($upd -and $upd.State -eq 'UpdateAvailable') {
+        # Amber, not red: the parent still works, it's just older media.
+        $ReleaseDot.Fill    = '#E3B341'
+        $ReleaseStatus.Text = 'Update available'
+        $IsoWizardButton.Content = "UPDATE $label"
+        $tip = "$vhdx`nBuilt from $($upd.Current) - Microsoft now has $($upd.Latest).`nUPDATE $label rebuilds it from the newer media."
+    } elseif (Test-Path $vhdx -PathType Leaf) {
         $ReleaseDot.Fill    = '#3FB950'
         $ReleaseStatus.Text = 'Ready'
-        $tip                = $vhdx
+        $tip = switch ($upd.State) {
+            'Current' { "$vhdx`nBuild $($upd.Current) - the newest Microsoft offers." }
+            'Unknown' { "$vhdx`nBuild not recorded (built before VM-Pilot tracked builds), so updates can't be checked. Rebuild it with SETUP to start tracking." }
+            default   { $vhdx }
+        }
     } else {
         $ReleaseDot.Fill    = '#F03A47'
         $ReleaseStatus.Text = 'Not built'
@@ -1478,10 +1534,19 @@ function Show-Win11IsoWizard {
     $isWin10  = $VMPilotReleases[$Release].OS -eq 'Windows 10'
     $win10Visibility = if ($isWin10) { 'Visible' } else { 'Collapsed' }
 
+    # Update mode: the parent exists and Microsoft lists a newer build. Same
+    # build as always, worded as an update and naming both builds.
+    $upd = if ((Test-Path -LiteralPath $targetVhdx) -and $script:Settings.CheckForUpdates) { Get-ParentUpdateState $targetVhdx } else { $null }
+    $isUpdate = $upd -and $upd.State -eq 'UpdateAvailable'
+    $verb       = if ($isUpdate) { 'Update' } else { 'Get' }
+    $buildLabel = if ($isUpdate) { 'DOWNLOAD &amp; UPDATE' } else { 'DOWNLOAD &amp; BUILD' }
+    $intro      = if ($isUpdate) { "Microsoft has newer $osName media in $langName ($($upd.Latest)) than this parent was built from ($($upd.Current)). Download it and rebuild the parent VHDX - hash-verified and applied for you, as before." }
+                  else { "Download $osName in $langName straight from Microsoft and build the VM-Pilot parent VHDX from it. Nothing to click through - the media is resolved, downloaded, hash-verified and applied for you." }
+
     $x = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Get $osName Install Media" Width="560" SizeToContent="Height"
+        Title="$verb $osName Install Media" Width="560" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         Background="#161616" Foreground="#FFFFFF"
         FontFamily="Segoe UI Variable, Segoe UI" ResizeMode="NoResize"
@@ -1499,25 +1564,24 @@ function Show-Win11IsoWizard {
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <TextBlock Grid.Row="0" Text="Get $osName Install Media" Style="{StaticResource DialogTitle}" FontSize="20"/>
+    <TextBlock Grid.Row="0" Text="$verb $osName Install Media" Style="{StaticResource DialogTitle}" FontSize="20"/>
     <StackPanel Grid.Row="1" Margin="0,8,0,18">
-      <TextBlock Style="{StaticResource DialogMessage}"
-                 Text="Download $osName in $langName straight from Microsoft and build the VM-Pilot parent VHDX from it. Nothing to click through - the media is resolved, downloaded, hash-verified and applied for you."/>
+      <TextBlock Style="{StaticResource DialogMessage}" Text="$intro"/>
       <TextBlock Style="{StaticResource DialogMessage}" Visibility="$win10Visibility" Margin="0,10,0,0" Foreground="#E3B341"
                  Text="Windows 10 support ended in October 2025. This is the final 22H2 media (December 2023), so the VM starts unpatched - fine for capturing a hardware hash, but update it if you keep it."/>
     </StackPanel>
 
     <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,18">
       <StackPanel>
-        <TextBlock Style="{StaticResource StepText}" Text="1.  Click DOWNLOAD &amp; BUILD below."/>
+        <TextBlock Style="{StaticResource StepText}" Text="1.  Click $buildLabel below."/>
         <TextBlock Style="{StaticResource StepText}" Text="2.  VM-Pilot resolves the official $osName media in $langName from Microsoft's own media catalog and downloads it - roughly 4-6 GB, so allow 10-30 minutes on a typical connection."/>
         <TextBlock Style="{StaticResource StepText}" Text="3.  The download is checked against Microsoft's published size and hash, then applied to $targetVhdx with a live percentage."/>
-        <TextBlock Style="{StaticResource StepText}" Margin="0" Text="Already have $osName media in $langName? Click USE EXISTING ISO instead and pick the file - that skips the download entirely."/>
+        <TextBlock Style="{StaticResource StepText}" Margin="0" Text="Already have $osName media in ${langName}? Click USE EXISTING ISO instead and pick the file - that skips the download entirely."/>
       </StackPanel>
     </Border>
 
     <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">
-      <Button x:Name="BtnBuild" Content="DOWNLOAD &amp; BUILD" Width="200" Height="40"
+      <Button x:Name="BtnBuild" Content="$buildLabel" Width="200" Height="40"
               Style="{StaticResource SuccessButton}"/>
       <Button x:Name="BtnUseIso" Content="USE EXISTING ISO" Width="190" Height="40" Margin="10,0,0,0"
               Style="{StaticResource PrimaryButtonSmall}"/>
@@ -1560,29 +1624,40 @@ function Show-Win11IsoWizard {
         if ($existing.Count -eq 0) { return $true }
 
         $deps = @()
-        try {
-            $targets = @($existing | ForEach-Object { [System.IO.Path]::GetFullPath($_.FullName) })
-            foreach ($vm in (Get-VM -ErrorAction SilentlyContinue)) {
-                foreach ($d in (Get-VMHardDiskDrive -VM $vm -ErrorAction SilentlyContinue)) {
-                    if (-not $d.Path) { continue }
-                    $dpFull = [System.IO.Path]::GetFullPath($d.Path)
-                    $info   = Get-VHD -Path $d.Path -ErrorAction SilentlyContinue
-                    $parent = if ($info -and $info.ParentPath) { [System.IO.Path]::GetFullPath($info.ParentPath) } else { $null }
-                    if (($targets -contains $dpFull) -or ($parent -and ($targets -contains $parent))) { $deps += $vm.Name; break }
-                }
-            }
-        } catch { }
-        $deps = @($deps | Select-Object -Unique)
+        try { $deps = @(Get-VMPilotDependentVMs -VhdxPath $targetVhdx | ForEach-Object Name | Select-Object -Unique) } catch { }
 
-        $msg    = "Rebuilding replaces the $osName ($Language) parent VHDX that already exists."
+        $action = if ($isUpdate) { 'Updating' } else { 'Rebuilding' }
+        $msg    = "$action replaces the $osName ($Language) parent VHDX that already exists."
         $detail = ($existing | ForEach-Object { $_.FullName }) -join "`r`n"
         if ($deps.Count) {
-            $msg   += ' The VM(s) listed below depend on it and must be removed first (CLEANUP VMs), or the rebuild will be blocked.'
-            $detail += "`r`n`r`nDependent VMs:`r`n  " + ($deps -join "`r`n  ")
+            # Their differencing disks only hold changes on top of this exact
+            # file, so they can't survive it being replaced. VM-Pilot VMs are
+            # throwaway, so offer to remove them here rather than sending the
+            # user off to CLEANUP VMs.
+            $msg   += " The VM(s) below were built on it and can't survive it being replaced. They'll be removed (VM and disk) before the build starts. Records in Intune / Autopilot / Entra aren't touched - use CLEANUP VMs first if you need those gone too."
+            $detail += "`r`n`r`nVMs to remove:`r`n  " + ($deps -join "`r`n  ")
         }
-        $ans = Show-VMPilotDialog -Title "$Release parent VHDX already exists" -Message "$msg`r`n`r`nRebuild anyway?" `
-            -Detail $detail -PrimaryText 'REBUILD' -SecondaryText 'CANCEL' -Danger -Width 560 -Owner $dlg
-        return ($ans -eq 'Primary')
+        $verbWord = if ($isUpdate) { 'UPDATE' } else { 'REBUILD' }
+        $primary  = if ($deps.Count) { "REMOVE VMs & $verbWord" } else { $verbWord }
+        $ans = Show-VMPilotDialog -Title "$($VMPilotReleases[$Release].Label) parent VHDX already exists" -Message "$msg`r`n`r`nContinue?" `
+            -Detail $detail -PrimaryText $primary -SecondaryText 'CANCEL' -Danger -Width 560 -Owner $dlg
+        if ($ans -ne 'Primary') { return $false }
+
+        foreach ($n in $deps) {
+            $wizStatus.Visibility = 'Visible'; $wizStatus.Foreground = '#C0C0C0'
+            $wizStatus.Text = "Removing VM $n…"
+            # Let the status paint. The priority must be typed: a plain string
+            # binds to the delegate's args and throws "Parameter count mismatch".
+            $dlg.Dispatcher.Invoke([Action]{}, [System.Windows.Threading.DispatcherPriority]::Background)
+            Remove-VMPilotVM -Name $n
+        }
+        $left = @(Get-VMPilotDependentVMs -VhdxPath $targetVhdx)
+        if ($left.Count) {
+            $wizStatus.Foreground = '#F03A47'
+            $wizStatus.Text = "Couldn't remove: $(($left.Name) -join ', '). Remove them with CLEANUP VMs, then try again."
+            return $false
+        }
+        return $true
     }
 
     # Both buttons run the same build; they differ only in where the media
@@ -1862,6 +1937,7 @@ function Start-Workflow {
         GroupTag            = $groupTag
         Release             = $release
         ScriptDir           = $PSScriptRoot
+        VMTag               = $VMPilotVMTag      # marks the VM as VM-Pilot's (Notes)
         BootSource      = $bootSource            # per-release override
         BuilderScript   = $script:BuilderScript
         VMPath          = $script:VMPath
@@ -2028,8 +2104,10 @@ function Start-Workflow {
                 # "Start PXE over IPv4" until the PXE attempt times out.
                 Set-VMFirmware -VMName $VMName -FirstBootDevice (Get-VMHardDiskDrive -VMName $VMName) -ErrorAction Stop
 
+                # The Notes tag is how Reset VM-Pilot recognises its own VMs.
                 Set-VM -VMName $VMName -ProcessorCount $CpuCount -AutomaticCheckpointsEnabled $false `
-                       -AutomaticStartAction Nothing -AutomaticStopAction ShutDown -ErrorAction Stop
+                       -AutomaticStartAction Nothing -AutomaticStopAction ShutDown `
+                       -Notes "$VMTag ($([IO.Path]::GetFileName($BootSource)), $((Get-Date).ToString('yyyy-MM-dd')))" -ErrorAction Stop
                 Set-VMVideo -VMName $VMName -ResolutionType Single -HorizontalResolution 1920 -VerticalResolution 1080 -ErrorAction Stop
                 Enable-VMIntegrationService -VMName $VMName -Name 'Guest Service Interface' -ErrorAction Stop
                 Set-VMProcessor -VMName $VMName -ExposeVirtualizationExtensions $true -ErrorAction Stop
@@ -2358,9 +2436,8 @@ function Show-CleanupDialog {
     function Remove-VMs {
         param([string[]]$Names)
         foreach ($n in $Names) {
-            Stop-VM   -Name $n -TurnOff -Force -ErrorAction SilentlyContinue
-            Remove-VM -Name $n -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath "C:\VMs\$n" -Recurse -Force -ErrorAction SilentlyContinue
+            # Shared helper: only ever removes C:\VMs\<name> when it's a folder.
+            Remove-VMPilotVM -Name $n
         }
     }
 
@@ -2460,7 +2537,313 @@ function Show-CleanupDialog {
     Set-Status -Text ''
 }
 
-$CleanupButton.Add_Click({ Show-CleanupDialog; Update-ReleaseStatus })
+# --- Settings: remembered choices ------------------------------------------
+
+function Save-CurrentChoices {
+    if (-not $script:Settings.RememberLastChoices) { return }
+    $script:Settings.Release   = Get-SelectedRelease
+    $script:Settings.Language  = Get-SelectedLanguage
+    $script:Settings.Mode      = if ($ModeOnline.IsChecked) { 'Online' } else { 'Offline' }
+    $script:Settings.Cpu       = Get-CheckedRadio -Values 1,2,4  -Prefix 'Cpu' -Default 2
+    $script:Settings.Ram       = Get-CheckedRadio -Values 4,8,16 -Prefix 'Ram' -Default 4
+    $script:Settings.ApVersion = if ($ApV2.IsChecked) { 'v2' } else { 'v1' }
+    Save-VMPilotSettings $script:Settings
+}
+
+function Restore-SavedChoices {
+    $s = $script:Settings
+    if (-not $s.RememberLastChoices) { return }
+    $rb = $window.FindName('Rel' + ("$($s.Release)" -replace '-', '_'))
+    if ($rb -and $VMPilotReleases.Contains("$($s.Release)")) { $rb.IsChecked = $true }
+    if ($s.Mode -eq 'Online') { $ModeOnline.IsChecked = $true } else { $ModeOffline.IsChecked = $true }
+    foreach ($pair in @(@('Cpu', $s.Cpu), @('Ram', $s.Ram))) {
+        $r = $window.FindName("$($pair[0])$($pair[1])")
+        if ($r) { $r.IsChecked = $true }
+    }
+    if ($s.ApVersion -eq 'v2') { $ApV2.IsChecked = $true } else { $ApV1.IsChecked = $true }
+    Update-ModeUI
+}
+
+# --- Settings: launch check for newer Windows builds -----------------------
+
+# Refreshes Microsoft's catalog (~43 KB) off the UI thread, then redraws the
+# status so a parent with newer media shows "Update available". The runspace
+# only raises a flag; a UI-thread timer does the redraw (a scriptblock handed
+# to the Dispatcher from another runspace runs back on that runspace's thread,
+# the same trap as the wizard's old auto-close).
+# State lives in $script:UpdateCheck because the timer fires after this
+# function has returned. (No GetNewClosure: a closure gets its own module
+# scope, where $script: and this script's functions aren't reachable.)
+$script:UpdateCheck = $null
+function Start-UpdateCheck {
+    if (-not $script:Settings.CheckForUpdates) { return }
+    if ($script:UpdateCheck) { return }   # one already running
+    $sync = [hashtable]::Synchronized(@{ Done = $false })
+    $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+    $rs.SessionStateProxy.SetVariable('Sync', $sync)
+    $rs.SessionStateProxy.SetVariable('CatalogScript', (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1'))
+    $rs.SessionStateProxy.SetVariable('CacheDir', $VMPilotPaths.Catalogs)
+    $ps = [powershell]::Create(); $ps.Runspace = $rs
+    [void]$ps.AddScript({
+        try { . $CatalogScript; $null = Update-VMPilotMediaCatalog -CacheDir $CacheDir *>&1 } catch { }
+        $Sync.Done = $true
+    })
+    [void]$ps.BeginInvoke()
+
+    $timer = New-Object System.Windows.Threading.DispatcherTimer
+    $timer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:UpdateCheck = @{ Sync = $sync; PS = $ps; RS = $rs; Timer = $timer }
+    $timer.Add_Tick({
+        $uc = $script:UpdateCheck
+        if (-not $uc -or -not $uc.Sync.Done) { return }
+        $uc.Timer.Stop()
+        try { $uc.PS.Dispose(); $uc.RS.Dispose() } catch { }
+        $script:UpdateCheck = $null
+        $script:UpdateStateCache = @{}
+        Update-ReleaseStatus
+    })
+    $timer.Start()
+}
+
+function Format-VMPilotSize {
+    param([long]$Bytes)
+    if ($Bytes -ge 1GB) { '{0:N1} GB' -f ($Bytes / 1GB) } elseif ($Bytes -ge 1MB) { '{0:N0} MB' -f ($Bytes / 1MB) }
+    elseif ($Bytes -gt 0) { '{0:N0} KB' -f [Math]::Max(1, $Bytes / 1KB) } else { '0 KB' }
+}
+
+# --- Reset VM-Pilot --------------------------------------------------------
+
+function Show-ResetDialog {
+    <#
+      Everything VM-Pilot created, by category, each with a checkbox (all on
+      except the collected CSVs). RESET asks "are you sure" and then removes
+      the checked categories in a runspace. Only VM-Pilot's own VMs are ever
+      listed (see Get-VMPilotVMs). Returns $true when something was removed.
+    #>
+    param($Owner)
+    $x = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Reset VM-Pilot" Width="620" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="#161616" Foreground="#FFFFFF"
+        FontFamily="Segoe UI Variable, Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    $script:ThemeToken
+  </Window.Resources>
+  <StackPanel Margin="24">
+    <TextBlock Text="Reset VM-Pilot" Style="{StaticResource DialogTitle}" FontSize="20"/>
+    <TextBlock Style="{StaticResource DialogMessage}"
+               Text="Remove what VM-Pilot has created on this PC. Only VMs VM-Pilot built are listed - tagged by VM-Pilot, or running on a VM-Pilot parent VHDX. Other VMs are never touched."/>
+    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+      <StackPanel x:Name="CatPanel"/>
+    </Border>
+    <TextBox x:Name="ItemList" Style="{StaticResource OutputBox}" Margin="0,12,0,0" MaxHeight="170" TextWrapping="NoWrap"
+             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+    <TextBlock Style="{StaticResource HintText}" Margin="2,10,0,0"
+               Text="Records in Intune / Autopilot / Entra ID are not removed. To remove those too, use CLEANUP VMs with 'Also remove records' before resetting."/>
+    <TextBlock x:Name="ResetStatus" FontSize="12" Foreground="#C0C0C0" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed"/>
+    <ProgressBar x:Name="ResetBar" Height="4" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+      <Button x:Name="BtnCancel" Content="CLOSE" Style="{StaticResource SecondaryButton}" MinWidth="110" Margin="0,0,8,0" IsCancel="True"/>
+      <Button x:Name="BtnReset" Content="RESET" Style="{StaticResource DangerButtonSolid}" MinWidth="130" Height="36"/>
+    </StackPanel>
+  </StackPanel>
+</Window>
+"@
+    $dlg = New-ThemedWindow -WindowXaml $x
+    if ($Owner) { $dlg.Owner = $Owner }
+    $catPanel = $dlg.FindName('CatPanel');   $itemList = $dlg.FindName('ItemList')
+    $status   = $dlg.FindName('ResetStatus'); $bar      = $dlg.FindName('ResetBar')
+    $btnReset = $dlg.FindName('BtnReset');    $btnCancel = $dlg.FindName('BtnCancel')
+    # Handlers below run while this function is still inside ShowDialog, so
+    # they see its locals. Anything a later timer tick needs goes in $state.
+    $state    = @{ Inventory = @(); Boxes = @{}; Removed = $false; Job = $null }
+
+    $refreshList = {
+        $lines = foreach ($c in $state.Inventory) {
+            if (-not $state.Boxes[$c.Key].IsChecked -or $c.Count -eq 0) { continue }
+            "$($c.Label):"; $c.Items | ForEach-Object { "  $_" }
+        }
+        $itemList.Text = if ($lines) { $lines -join "`r`n" } else { 'Nothing selected.' }
+        $btnReset.IsEnabled = [bool]($state.Inventory | Where-Object { $state.Boxes[$_.Key].IsChecked -and $_.Count -gt 0 })
+    }
+
+    $load = {
+        $state.Inventory = @(Get-VMPilotInventory)
+        $catPanel.Children.Clear(); $state.Boxes = @{}
+        foreach ($c in $state.Inventory) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Margin    = '0,4,0,4'
+            $cb.Content   = if ($c.Count) { "$($c.Label)  -  $($c.Count) item$(if ($c.Count -ne 1) {'s'})$(if ($c.Bytes) { ', ' + (Format-VMPilotSize $c.Bytes) })" } else { "$($c.Label)  -  none" }
+            $cb.IsChecked = $c.Default -and $c.Count -gt 0
+            $cb.IsEnabled = $c.Count -gt 0
+            $cb.Add_Click($refreshList)
+            [void]$catPanel.Children.Add($cb)
+            $state.Boxes[$c.Key] = $cb
+        }
+        & $refreshList
+    }
+
+    $btnReset.Add_Click({
+        $keys = @($state.Inventory | Where-Object { $state.Boxes[$_.Key].IsChecked -and $_.Count -gt 0 } | ForEach-Object Key)
+        if (-not $keys) { return }
+        $summary = ($state.Inventory | Where-Object { $keys -contains $_.Key } |
+                    ForEach-Object { "$($_.Label): $($_.Count)$(if ($_.Bytes) { ' (' + (Format-VMPilotSize $_.Bytes) + ')' })" }) -join "`r`n"
+        $ans = Show-VMPilotDialog -Title 'Are you sure?' -Owner $dlg -Danger -Width 520 `
+            -Message 'This permanently deletes everything listed below. It cannot be undone. Rebuilding parents means downloading Windows media again.' `
+            -Detail $summary -PrimaryText 'YES, RESET' -SecondaryText 'CANCEL'
+        if ($ans -ne 'Primary') { return }
+
+        $btnReset.IsEnabled = $false; $btnCancel.IsEnabled = $false
+        foreach ($cb in $state.Boxes.Values) { $cb.IsEnabled = $false }
+        $status.Visibility = 'Visible'; $status.Foreground = '#C0C0C0'; $status.Text = 'Resetting…'
+        $bar.Visibility = 'Visible'
+
+        # Off the UI thread: stopping VMs and deleting multi-GB files can take
+        # a while. Progress comes back through $sync, read by a UI timer.
+        $sync = [hashtable]::Synchronized(@{ Text = 'Resetting…'; Done = $false; Failed = @(); Error = $null })
+        $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+        foreach ($kv in @{ Sync = $sync; StateScript = (Join-Path $PSScriptRoot 'VMPilotState.ps1'); Inv = $state.Inventory; Keys = $keys }.GetEnumerator()) {
+            $rs.SessionStateProxy.SetVariable($kv.Key, $kv.Value)
+        }
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript({
+            try {
+                . $StateScript
+                $Sync.Failed = @(Invoke-VMPilotReset -Inventory $Inv -Keys $Keys -Progress { param($t) $Sync.Text = $t })
+            } catch { $Sync.Error = $_.Exception.Message }
+            $Sync.Done = $true
+        })
+        [void]$ps.BeginInvoke()
+
+        $timer = New-Object System.Windows.Threading.DispatcherTimer
+        $timer.Interval = [TimeSpan]::FromMilliseconds(300)
+        $state.Job = @{ Sync = $sync; PS = $ps; RS = $rs; Timer = $timer }
+        $timer.Add_Tick({
+            $job = $state.Job
+            if (-not $job) { return }
+            $status.Text = $job.Sync.Text
+            if (-not $job.Sync.Done) { return }
+            $job.Timer.Stop()
+            try { $job.PS.Dispose(); $job.RS.Dispose() } catch { }
+            $state.Job = $null
+            $bar.Visibility = 'Collapsed'
+            $state.Removed = $true
+            if ($job.Sync.Error) {
+                $status.Foreground = '#F03A47'; $status.Text = "Reset stopped: $($job.Sync.Error)"
+            } elseif ($job.Sync.Failed.Count) {
+                $status.Foreground = '#F03A47'
+                $status.Text = "Reset finished, but these couldn't be removed (in use?): $($job.Sync.Failed -join '; ')"
+            } else {
+                $status.Foreground = '#3FB950'; $status.Text = 'Reset complete.'
+            }
+            $btnCancel.IsEnabled = $true
+            & $load
+        })
+        $timer.Start()
+    })
+
+    # Closing mid-reset would orphan the runspace and the timer.
+    $dlg.Add_Closing({ param($s, $e) if ($state.Job) { $e.Cancel = $true } })
+    $dlg.Add_Loaded({
+        $itemList.Text = 'Looking for what VM-Pilot created…'
+        # Typed priority: a plain string would be passed to $load as an argument.
+        $dlg.Dispatcher.BeginInvoke([Action]$load, [System.Windows.Threading.DispatcherPriority]::Background) | Out-Null
+    })
+    [void]$dlg.ShowDialog()
+    $state.Removed
+}
+
+# --- Settings dialog -------------------------------------------------------
+
+function Show-SettingsDialog {
+    $x = @"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="#161616" Foreground="#FFFFFF"
+        FontFamily="Segoe UI Variable, Segoe UI" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+  <Window.Resources>
+    $script:ThemeToken
+  </Window.Resources>
+  <StackPanel Margin="24">
+    <TextBlock Text="Settings" Style="{StaticResource DialogTitle}" FontSize="20"/>
+
+    <TextBlock Text="GENERAL" Style="{StaticResource FieldLabel}" Margin="2,20,0,8"/>
+    <CheckBox x:Name="ChkRemember" Content="Remember my last choices"/>
+    <TextBlock Style="{StaticResource HintText}" Margin="26,2,0,10"
+               Text="Release, language, mode, CPU, RAM and AutoPilot version come back next time VM-Pilot opens."/>
+    <CheckBox x:Name="ChkUpdates" Content="Check for newer Windows builds"/>
+    <TextBlock Style="{StaticResource HintText}" Margin="26,2,0,0"
+               Text="When VM-Pilot opens, it checks Microsoft's media catalog and marks a parent built from older media as Update available. Microsoft only refreshes the newest release."/>
+
+    <TextBlock Text="STORAGE" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
+    <Border Style="{StaticResource Card}">
+      <TextBlock x:Name="StorageText" FontSize="12" Foreground="#C0C0C0" TextWrapping="Wrap" Text="Calculating…"/>
+    </Border>
+
+    <TextBlock Text="RESET" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
+    <TextBlock Style="{StaticResource DialogMessage}" Margin="0,0,0,12"
+               Text="Remove everything VM-Pilot created on this PC - its VMs, parent VHDXs, downloaded media, catalogs and settings. You choose what's included, and confirm before anything is deleted."/>
+    <Button x:Name="BtnResetAll" Content="RESET VM-PILOT…" Style="{StaticResource DangerButtonSolid}"
+            HorizontalAlignment="Left" MinWidth="170" Height="36"/>
+
+    <Button x:Name="BtnClose" Content="CLOSE" Style="{StaticResource SecondaryButton}" MinWidth="100"
+            HorizontalAlignment="Right" Margin="0,24,0,0" IsCancel="True"/>
+  </StackPanel>
+</Window>
+"@
+    $dlg = New-ThemedWindow -WindowXaml $x
+    $dlg.Owner = $window
+    $chkRemember = $dlg.FindName('ChkRemember'); $chkUpdates = $dlg.FindName('ChkUpdates')
+    $storage     = $dlg.FindName('StorageText')
+    $chkRemember.IsChecked = [bool]$script:Settings.RememberLastChoices
+    $chkUpdates.IsChecked  = [bool]$script:Settings.CheckForUpdates
+
+    # Changes apply and save immediately; there's no separate SAVE step.
+    # Handlers run while this function is inside ShowDialog, so they see its
+    # locals and the script's functions and $script: state directly.
+    $chkRemember.Add_Click({
+        $script:Settings.RememberLastChoices = [bool]$chkRemember.IsChecked
+        Save-VMPilotSettings $script:Settings
+        Save-CurrentChoices
+    })
+    $chkUpdates.Add_Click({
+        $script:Settings.CheckForUpdates = [bool]$chkUpdates.IsChecked
+        Save-VMPilotSettings $script:Settings
+        $script:UpdateStateCache = @{}
+        Update-ReleaseStatus
+        if ($script:Settings.CheckForUpdates) { Start-UpdateCheck }
+    })
+
+    $showStorage = {
+        $inv = @(Get-VMPilotInventory)
+        $storage.Text = ($inv | Where-Object { $_.Key -ne 'Settings' } | ForEach-Object {
+            $size = if ($_.Bytes) { ", $(Format-VMPilotSize $_.Bytes)" } else { '' }
+            "$($_.Label): $($_.Count)$size"
+        }) -join "`n"
+    }
+
+    $dlg.FindName('BtnResetAll').Add_Click({
+        if (Show-ResetDialog -Owner $dlg) {
+            # Settings may have been deleted: fall back to defaults in memory.
+            $script:Settings = Get-VMPilotSettings
+            $chkRemember.IsChecked = [bool]$script:Settings.RememberLastChoices
+            $chkUpdates.IsChecked  = [bool]$script:Settings.CheckForUpdates
+            $script:UpdateStateCache = @{}
+            Update-ReleaseStatus
+            & $showStorage
+        }
+    })
+    $dlg.FindName('BtnClose').Add_Click({ $dlg.Close() })
+    $dlg.Add_Loaded({ $dlg.Dispatcher.BeginInvoke([Action]$showStorage, [System.Windows.Threading.DispatcherPriority]::Background) | Out-Null })
+    [void]$dlg.ShowDialog()
+}
+
+$SettingsButton = $window.FindName('SettingsButton')
+$SettingsButton.Add_Click({ Show-SettingsDialog })
+
+$CleanupButton.Add_Click({ Show-CleanupDialog; $script:UpdateStateCache = @{}; Update-ReleaseStatus })
 
 # Keep the language list, status line and SETUP label in step with the
 # release segments and the language picked.
@@ -2472,7 +2855,7 @@ $LanguageBox.Add_SelectionChanged({ if (-not $script:UpdatingLanguages) { Update
 
 # Guided media download + parent-VHDX build. Refresh on return: the wizard may
 # have just built the parent this line reports on.
-$IsoWizardButton.Add_Click({ Show-Win11IsoWizard; Update-ReleaseStatus })
+$IsoWizardButton.Add_Click({ Show-Win11IsoWizard; $script:UpdateStateCache = @{}; Update-ReleaseStatus })
 
 # "Open folder" under the saved hardware-hash path: select the .csv in Explorer.
 # The path lives in the shared HashPathText element (set from the workflow
@@ -2493,6 +2876,7 @@ $IntuneButton.Add_Click({
 $ExitButton.Add_Click({ $window.Close() })
 
 $window.Add_Closing({
+    Save-CurrentChoices
     if ($script:PSInst)   { try { $script:PSInst.Stop() | Out-Null; $script:PSInst.Dispose() } catch { } }
     if ($script:Runspace) { try { $script:Runspace.Close(); $script:Runspace.Dispose() } catch { } }
 })
@@ -2500,7 +2884,10 @@ $window.Add_Closing({
 # Fill LANGUAGE and paint the initial release status + SETUP label before the
 # window is shown, so the first frame already tells the user which release is
 # selected and whether its parent VHDX exists.
-Update-LanguageList
+Restore-SavedChoices
+Update-LanguageList -Prefer $(if ($script:Settings.RememberLastChoices) { "$($script:Settings.Language)" })
 Update-ReleaseStatus
+# Background catalog refresh; redraws the status if a parent is now outdated.
+Start-UpdateCheck
 
 [void]$window.ShowDialog()

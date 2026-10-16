@@ -80,6 +80,8 @@ $ErrorActionPreference = 'Stop'
 
 # Catalog lookup, the release table ($VMPilotReleases) and parent naming.
 . (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1')
+# Parent build records (what each parent was built from, for update checks).
+. (Join-Path $PSScriptRoot 'VMPilotState.ps1')
 
 # Captured before anything can reassign $Release (the detect step below does).
 # Distinguishes "caller asked for this release" from "caller took the default",
@@ -474,6 +476,9 @@ if (Test-Path $OutVhdx) {
         throw "Can't delete $OutVhdx - it's locked by another process. Is it open or mounted in Explorer / Disk Management? Close whatever is using it, then rebuild."
     }
 }
+# The old parent's build record describes a file that's gone; a fresh one is
+# written once this build completes.
+Remove-Item -LiteralPath (Get-VMPilotParentRecordPath $OutVhdx) -Force -ErrorAction SilentlyContinue
 
 # --- Create + partition VHDX -------------------------------------------
 
@@ -642,6 +647,50 @@ if ((Get-VHD -Path $OutVhdx -ErrorAction SilentlyContinue).Attached) {
 if ($mountedIso) { Dismount-DiskImage -ImagePath $media | Out-Null }
 
 $vhdxComplete = $true
+
+# Record what this parent was built from, for the GUI's "Update available"
+# check. Ubr (the 9711 in 26300.9711) is the comparable part: Windows 10 22H2
+# images report base build 19041 while the catalog lists 19045.
+$imgVer = [Version]$imgInfo.Version
+$ubr    = if ($imgVer.Revision -gt 0) { $imgVer.Revision } else { [int]$imgInfo.SPBuild }
+$catalogBuild = if ($fu) { ([regex]::Match($fu.FileName, '^\d{5}\.\d+')).Value } else { $null }
+try {
+    Write-VMPilotParentRecord -VhdxPath $OutVhdx -Record ([ordered]@{
+        Release      = $Release
+        Language     = $detectedLanguage
+        OSActivation = $OSActivation
+        Edition      = $Edition
+        ImageVersion = "$imgVer"
+        Ubr          = $ubr
+        CatalogBuild = $catalogBuild
+        Source       = if ($fu) { $fu.FileName } else { Split-Path $media -Leaf }
+        BuiltAt      = (Get-Date).ToString('s')
+    })
+} catch {
+    Write-Warning "Could not write the build record for $OutVhdx ($($_.Exception.Message)) - update checks won't cover this parent."
+}
+
+# A newer download replaces the older media for the same release, channel and
+# language. Delete those older ESDs so the cache doesn't grow by ~5 GB every
+# time Microsoft refreshes a release.
+if ($fu) {
+    $esdPattern = '^(?<b>\d{5})\.(?<u>\d+)\.\d{6}-\d{4}\..*_(?<ch>CLIENTCONSUMER_RET|CLIENTBUSINESS_VOL)_x64FRE_(?<lang>[A-Za-z-]+)\.esd$'
+    $cur = [regex]::Match($fu.FileName, $esdPattern)
+    if ($cur.Success) {
+        foreach ($old in @(Get-ChildItem -LiteralPath $WorkDir -Filter '*.esd' -File -ErrorAction SilentlyContinue)) {
+            $m = [regex]::Match($old.Name, $esdPattern)
+            if ($m.Success -and $old.Name -ne $fu.FileName -and
+                $m.Groups['b'].Value -eq $cur.Groups['b'].Value -and
+                $m.Groups['ch'].Value -eq $cur.Groups['ch'].Value -and
+                $m.Groups['lang'].Value -eq $cur.Groups['lang'].Value -and
+                [int]$m.Groups['u'].Value -lt [int]$cur.Groups['u'].Value) {
+                Remove-Item -LiteralPath $old.FullName -Force -ErrorAction SilentlyContinue
+                Write-Host "Removed superseded media: $($old.Name)"
+            }
+        }
+    }
+}
+
 Write-Host "`nDone: $OutVhdx" -ForegroundColor Green
 Write-Host "Attach to a Gen-2 Hyper-V VM with Secure Boot + TPM enabled."
 }

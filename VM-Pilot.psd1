@@ -31,6 +31,7 @@
         'VMPilotCollect.ps1',
         'Get-Win11VHDX.ps1',
         'VMPilotMediaCatalog.ps1',
+        'VMPilotState.ps1',
         'catalogs\26100.4349.250607-1500.xml',
         'catalogs\26200.9457.260913-0221.xml',
         'catalogs\26300.9711.261011-1601.xml',
@@ -75,6 +76,26 @@
   the parent build19041-<lang>.vhdx.
 - A build that fails after creating the VHDX now deletes it, so a broken
   parent can't show up as Ready.
+- Settings: a gear button opens a Settings dialog. "Remember my last choices"
+  restores release, language, mode, CPU, RAM and AutoPilot version on launch;
+  "Check for newer Windows builds" drives Update available. Saved per user in
+  %APPDATA%\VM-Pilot\settings.json.
+- Update available: the builder writes a build record next to each parent
+  (<parent>.vhdx.json). On launch VM-Pilot refreshes Microsoft's catalog in
+  the background; a parent built from older media shows an amber "Update
+  available" dot and SETUP becomes UPDATE. The update wizard offers to remove
+  VMs built on the old parent first, since their differencing disks can't
+  survive it being replaced. Only the newest release ever updates.
+- Superseded media is deleted after a successful build that replaces it.
+- RESET VM-PILOT (in Settings) removes everything VM-Pilot created, by
+  category with sizes, after an "Are you sure?" confirmation. Collected CSVs
+  are opt-in. Only VM-Pilot's own VMs are included: new VMs are tagged
+  "Created by VM-Pilot" in their Notes, and older ones are recognised by
+  their VM-Pilot parent. Reset-VMPilot.ps1 uses the same rules and no longer
+  has a hard-coded keep list; it gains -IncludeCsv and also clears settings
+  and (with -ResetISO) catalogs.
+- CLEANUP VMs no longer deletes a file in C:\VMs that happens to share a VM's
+  name; only a folder is removed.
 
 0.8.0
 - The OSD module is no longer used or installed. Media now resolves straight

@@ -97,7 +97,8 @@ from WMI only, so neither needs network access inside the VM.
 | `catalogs\`                   | Trimmed snapshots of Microsoft's catalog, one per release (`<build>.<ubr>.<stamp>.xml`), so releases Microsoft's service no longer returns still resolve. |
 | `VMPilotCollect.ps1`          | Offline: runs inside the VM at specialize. Writes the v1 hash CSV (optional Group Tag column) or, with `-Identifier`, the v2 `Manufacturer,Model,Serial` CSV. |
 | `Invoke-VMPilotCloudCleanup.ps1` | Runner behind the VM Cleanup dialog's **Also remove tenant records** option. Hands the VMs' BIOS serials to the `AutopilotCleanup` module's `Invoke-AutopilotCleanup` in a PowerShell 7 window — see [Removing tenant records](#removing-tenant-records-cleanup-vms). `-Preview` resolves and reports without deleting. |
-| `Reset-VMPilot.ps1`           | Standalone cleanup utility. Wipes test VMs, parent VHDX, and any cached community script for a clean re-run. |
+| `VMPilotState.ps1`            | Shared by the GUI, builder and reset script: settings (`%APPDATA%\VM-Pilot\settings.json`), parent build records, which VMs are VM-Pilot's, the reset inventory, and the update check. |
+| `Reset-VMPilot.ps1`           | Command-line twin of **Settings → RESET VM-PILOT**: removes VM-Pilot's VMs, parents, settings and legacy cache (plus media and catalogs with `-ResetISO`). See [Resetting state](#resetting-state). |
 | `LICENSE`                     | MIT.                                                                          |
 | `README.md`                   | This file.                                                                    |
 
@@ -200,6 +201,7 @@ console window, then the host workflow takes over. Equivalent to
 | **SETUP** *(bottom, green)*            | Opens the **Get Windows Install Media** wizard for the selected release and language: **DOWNLOAD & BUILD** pulls official media from Microsoft and builds the parent VHDX end to end (live download + apply percentages, auto-named by the release inside the image); **USE EXISTING ISO** does the same from media you already have. Warns first if a parent VHDX already exists or a VM depends on it. |
 | **CLEANUP VMs** *(bottom-right, red)*  | Opens a dialog listing every Hyper-V VM with per-row checkboxes plus Remove Selected / Remove All buttons. Each removal stops the VM, deletes it, and wipes its `C:\VMs\<name>` folder. An optional **Also remove records from Intune / Autopilot / Entra ID** checkbox additionally offboards each removed VM's cloud identity (records-only, keyed on BIOS serial) — see [Removing tenant records](#removing-tenant-records-cleanup-vms). |
 | **EXIT** *(bottom-right, gray)*        | Closes the GUI.                                                         |
+| **⚙ Settings** *(top-right)*           | Remember last choices, check for newer Windows builds, storage used, and **RESET VM-PILOT**. See [Settings, updates and reset](#settings-updates-and-reset). |
 
 Status text and an indeterminate progress bar show what stage you're at.
 On success, the run renders a centered **Complete** in green plus a
@@ -357,12 +359,51 @@ That last case is worth knowing about: *"I already built 25H2, why is it
 downloading 6 GB again?"* is the catalog moving forward, not a bug. The
 resulting parent is simply built from newer media.
 
-**Superseded media is not cleaned up.** Each catalog bump leaves the previous
-`.esd` behind, so `C:\Tools\WinVHDX` grows by ~5-6 GB per bump. Clear it with
-`.\Reset-VMPilot.ps1 -ResetISO`, which matches on extension and removes every
-cached `.esd`, not just the current one. A superseded `.esd` is still valid
-media, so it's also a useful fallback via **USE EXISTING ISO** if a fresh
-download fails — it just builds the older patch level of that release.
+**Superseded media is cleaned up after a successful build.** When a newer
+download replaces older media for the same release, channel and language, the
+builder deletes the older `.esd` once the new parent is done, so the cache
+doesn't grow by ~5 GB every time Microsoft refreshes a release. Media for
+other languages or releases is left alone. To clear everything, use
+**Settings → RESET VM-PILOT** or `.\Reset-VMPilot.ps1 -ResetISO`.
+
+## Settings, updates and reset
+
+The **⚙** button at the top right opens **Settings**. Changes apply and save
+immediately, per user, to `%APPDATA%\VM-Pilot\settings.json`.
+
+- **Remember my last choices** *(on by default)*: release, language, mode,
+  CPU, RAM and AutoPilot version are restored the next time VM-Pilot opens.
+- **Check for newer Windows builds** *(on by default)*: see below.
+- **Storage**: how many VMs, parents, media files, catalogs and CSVs VM-Pilot
+  has on this PC, and how much space they use.
+- **RESET VM-PILOT…**: see [Resetting state](#resetting-state).
+
+### Update available
+
+Every parent built by 0.9.0 or later gets a small build record next to it
+(`Win11-26H2.vhdx.json`: release, language, exact build, source media, build
+date). When VM-Pilot opens it refreshes Microsoft's catalog in the background
+and compares:
+
+| Dot | Meaning |
+| --- | ------- |
+| 🟢 **Ready** | Built from the newest build Microsoft offers (tooltip shows the build) |
+| 🟡 **Update available** | Microsoft has newer media; the tooltip names both builds and the SETUP button becomes **UPDATE** |
+| 🟢 **Ready** · *build not recorded* | Built before builds were tracked; rebuild it once to start tracking |
+| 🔴 **Not built** | No parent for this release and language yet |
+
+**To update**, click **UPDATE &lt;release&gt;** → **DOWNLOAD & UPDATE**. The
+builder downloads the newer media, hash-checks it, and rebuilds the parent
+under the same name. A parent can't be patched in place: VMs built on it use
+differencing disks that only hold changes on top of that exact file. So if
+VMs were built on the old parent, the wizard lists them and offers **REMOVE
+VMs & UPDATE**, which removes them (VM and disk) before the build. Their
+Intune / Autopilot / Entra records aren't touched; use **CLEANUP VMs** first if
+those need to go too.
+
+Microsoft only refreshes media for the **newest** release (roughly monthly).
+Once a release is superseded its catalog stops changing, so older releases
+and Windows 10 never show an update.
 
 ## In-VM enrollment GUI (Online only)
 
@@ -426,25 +467,39 @@ Notes:
 
 ## Resetting state
 
-For rapid test cycles, the bundled `Reset-VMPilot.ps1` wipes every VM-Pilot
-artifact in one shot:
+**Settings → RESET VM-PILOT…** removes what VM-Pilot has created on this PC.
+It lists everything by category, with sizes; you untick anything to keep,
+then confirm an **Are you sure?** prompt before anything is deleted:
+
+| Category | Where | Ticked by default |
+| -------- | ----- | ----------------- |
+| VMs built by VM-Pilot (VM + `C:\VMs\<name>\`) | Hyper-V | Yes |
+| Parent VHDXs and their build records | `C:\VMs\Win11-*.vhdx`, `Win10-*.vhdx` | Yes |
+| Downloaded Windows media | `C:\Tools\WinVHDX\*.esd` | Yes |
+| Cached Microsoft catalogs | `C:\Tools\WinVHDX\catalogs\` | Yes |
+| VM-Pilot settings | `%APPDATA%\VM-Pilot\` | Yes |
+| Old community-script cache (0.5.0 and earlier) | `C:\Tools\VMPilot\` | Yes |
+| Collected hash / identifier CSVs | `C:\Autopilot CSV Collection\` | **No**: these are results, not cache |
+
+**Only VM-Pilot's own VMs are ever listed.** A VM counts as VM-Pilot's when
+its Notes carry the `Created by VM-Pilot` tag (every VM since 0.9.0), or when
+it runs on a differencing disk whose parent is a VM-Pilot parent (catches VMs
+from earlier versions). Every other VM on the host is left alone. Records in
+Intune / Autopilot / Entra ID are not removed; use **CLEANUP VMs** with *Also
+remove records* first if you need those gone.
+
+The same reset from the command line, with the same rules:
 
 ```powershell
-.\Reset-VMPilot.ps1            # Inventory first, confirms before deleting
-.\Reset-VMPilot.ps1 -Force     # Skip confirmation
-.\Reset-VMPilot.ps1 -ResetISO  # Also nukes every cached .esd (~5-6 GB each)
+.\Reset-VMPilot.ps1              # VMs, parents, settings, legacy cache; confirms first
+.\Reset-VMPilot.ps1 -ResetISO    # ...plus downloaded media and catalogs
+.\Reset-VMPilot.ps1 -IncludeCsv  # ...plus collected CSVs
+.\Reset-VMPilot.ps1 -Force       # skip the confirmation
+.\Reset-VMPilot.ps1 -Keep ME1    # leave a VM-Pilot VM alone
 ```
 
-It self-elevates, removes every VM not on its keep list, deletes their
-`C:\VMs\<name>\` folders, removes the cached parent VHDX, and removes the
-cached community AutoPilot script. Override the keep list with
-`-Keep @('VM1','VM2',...)`.
-
-`-ResetISO` matches on the `.esd` extension rather than a fixed name, so it
-clears **every** cached image — including copies superseded by a catalog bump
-(see [Media caching](#media-caching)). On a host that's been through a few
-releases that can be well over 5 GB. Omit it unless you specifically want to
-exercise the download path, since the next run re-downloads from scratch.
+It self-elevates. Earlier versions removed every VM not on a hard-coded keep
+list; that list is gone, since VM-Pilot can now tell its own VMs apart.
 
 ## Theme
 
