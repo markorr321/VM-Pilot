@@ -66,6 +66,15 @@
   own full-width row with four releases. New dark dropdown style in the
   shared theme.
 - Reset-VMPilot.ps1 also clears Win10-*.vhdx parents.
+- Fix Windows 10 builds on a Windows 11 host failing with "bcdboot failed
+  with exit 193". The host's newer bcdboot expects EFI_EX boot files that
+  Windows 10 media lacks; the builder now runs the image's own bcdboot and
+  falls back to the host's.
+- Recognise an applied Windows 10 22H2 image, which DISM reports as build
+  19041 (22H2 is an enablement package on that base), instead of naming
+  the parent build19041-<lang>.vhdx.
+- A build that fails after creating the VHDX now deletes it, so a broken
+  parent can't show up as Ready.
 
 0.8.0
 - The OSD module is no longer used or installed. Media now resolves straight

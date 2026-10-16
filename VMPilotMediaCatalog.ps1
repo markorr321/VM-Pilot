@@ -41,7 +41,21 @@ $VMPilotReleases = [ordered]@{
     '26H2'       = @{ OS = 'Windows 11'; Build = 26300; VhdxBase = 'Win11-26H2'; Label = 'Win11 26H2' }
     '25H2'       = @{ OS = 'Windows 11'; Build = 26200; VhdxBase = 'Win11-25H2'; Label = 'Win11 25H2' }
     '24H2'       = @{ OS = 'Windows 11'; Build = 26100; VhdxBase = 'Win11-24H2'; Label = 'Win11 24H2' }
-    'Win10-22H2' = @{ OS = 'Windows 10'; Build = 19045; VhdxBase = 'Win10-22H2'; Label = 'Win10 22H2' }
+    # 22H2 is an enablement package on the 19041 base, so DISM reports the
+    # applied image as 19041 even though the catalog lists 19045. ImageBuilds
+    # is what the builder matches the image against. (Older 19041-family
+    # media -- 20H2 / 21H1 / 21H2 -- reports 19041 too and can't be told
+    # apart from the image header; the catalog only ever serves 22H2.)
+    'Win10-22H2' = @{ OS = 'Windows 10'; Build = 19045; VhdxBase = 'Win10-22H2'; Label = 'Win10 22H2'; ImageBuilds = @(19041, 19045) }
+}
+
+# The release an applied image belongs to, from the build DISM reports.
+function Get-VMPilotReleaseForImageBuild {
+    param([Parameter(Mandatory)][int]$Build)
+    $VMPilotReleases.Keys | Where-Object {
+        $r = $VMPilotReleases[$_]
+        $r.Build -eq $Build -or ($r.ImageBuilds -and $r.ImageBuilds -contains $Build)
+    } | Select-Object -First 1
 }
 
 # Parents built in en-us keep the plain names VM-Pilot has always used

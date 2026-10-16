@@ -336,6 +336,11 @@ if ($IsoPath) {
 $shellHW           = Get-Service -Name ShellHWDetection -ErrorAction SilentlyContinue
 $shellHWWasRunning = [bool]($shellHW -and $shellHW.Status -eq 'Running')
 
+# Set once New-VHD has made the output file, and once the build is done; the
+# finally block removes a created-but-unfinished VHDX.
+$vhdxCreated  = $false
+$vhdxComplete = $false
+
 try {
 if ($shellHWWasRunning) { Stop-Service -Name ShellHWDetection -Force -ErrorAction SilentlyContinue }
 
@@ -381,7 +386,7 @@ Write-Host "Using image index $($imgInfo.ImageIndex): $($imgInfo.ImageName)"
 # -OutVhdx explicitly — the GUI always passes -OutVhdx, so it keeps full
 # control of naming; this auto-naming only kicks in on direct invocation.
 $imgBuild  = ([Version]$imgInfo.Version).Build
-$detectedRelease = $VMPilotReleases.Keys | Where-Object { $VMPilotReleases[$_].Build -eq $imgBuild } | Select-Object -First 1
+$detectedRelease = Get-VMPilotReleaseForImageBuild -Build $imgBuild
 
 # The image's default UI language, in the catalog's lower-case form. DISM
 # reports it as e.g. "en-US", sometimes with a " (Default)" marker.
@@ -474,6 +479,10 @@ if (Test-Path $OutVhdx) {
 
 Write-Host "Creating $OutVhdx ($SizeGB GB, dynamic)..."
 $vhd  = New-VHD -Path $OutVhdx -SizeBytes ($SizeGB * 1GB) -Dynamic
+# From here until "Done", a failure leaves a half-built VHDX under the name
+# the GUI treats as a ready parent. The finally block deletes it unless the
+# build completes.
+$vhdxCreated  = $true
 # Disable Windows automount before Mount-VHD. Even on a fresh GPT disk,
 # Windows's shell can pop "format disk in drive X:" while we're partitioning
 # if it tries to auto-letter a partition mid-format. Restored at script end.
@@ -576,10 +585,26 @@ Write-Host "Writing UEFI boot files..."
 # Invoke bcdboot via cmd.exe — direct PowerShell invocation has been
 # observed to silently fail with exit 87 (invalid parameter) on some
 # hosts due to argument parsing quirks. cmd.exe sidesteps them entirely.
-$bcdCmd = "bcdboot ${winLetter}:\Windows /s ${efiLetter}: /f UEFI"
-& cmd /c $bcdCmd
-if ($LASTEXITCODE -ne 0) {
-    throw "bcdboot failed with exit $LASTEXITCODE. Command attempted: $bcdCmd"
+#
+# Prefer the image's own bcdboot.exe, so the tool matches the boot files it
+# copies. A newer host bcdboot can't handle an older image: Windows 11's
+# looks for EFI_EX\bootmgfw_EX.efi (the 2023 Secure Boot CA boot manager),
+# which Windows 10 22H2 media doesn't carry, and fails with exit 193 (0xC1).
+# The host's bcdboot is the fallback, for images without one.
+$bcdArgs  = "${winLetter}:\Windows /s ${efiLetter}: /f UEFI"
+$bcdTools = @("${winLetter}:\Windows\System32\bcdboot.exe", 'bcdboot') |
+            Where-Object { $_ -eq 'bcdboot' -or (Test-Path -LiteralPath $_) }
+$bcdOk = $false
+$bcdTried = @()
+foreach ($tool in $bcdTools) {
+    $bcdCmd = if ($tool -eq 'bcdboot') { "bcdboot $bcdArgs" } else { "`"$tool`" $bcdArgs" }
+    $bcdOut = & cmd /c "$bcdCmd 2>&1"
+    if ($LASTEXITCODE -eq 0) { $bcdOk = $true; break }
+    $bcdTried += "$bcdCmd -> exit $LASTEXITCODE $(($bcdOut | Out-String).Trim())"
+    Write-Warning "bcdboot attempt failed: $($bcdTried[-1])"
+}
+if (-not $bcdOk) {
+    throw "bcdboot failed. Attempts: $($bcdTried -join ' | ')"
 }
 # Verify bcdboot actually wrote the boot files. Exit 0 has been observed
 # with no files written in edge cases; without this check the VHDX boots
@@ -616,6 +641,7 @@ if ((Get-VHD -Path $OutVhdx -ErrorAction SilentlyContinue).Attached) {
 # Only the ISO path mounted anything; downloaded .esd media never was.
 if ($mountedIso) { Dismount-DiskImage -ImagePath $media | Out-Null }
 
+$vhdxComplete = $true
 Write-Host "`nDone: $OutVhdx" -ForegroundColor Green
 Write-Host "Attach to a Gen-2 Hyper-V VM with Secure Boot + TPM enabled."
 }
@@ -625,4 +651,18 @@ finally {
     # AutoPlay / format prompts are never left disabled system-wide.
     & mountvol /E | Out-Null
     if ($shellHWWasRunning) { Start-Service -Name ShellHWDetection -ErrorAction SilentlyContinue }
+
+    # A build that failed after creating the VHDX must not leave it behind:
+    # under its parent name the GUI would show it as Ready, and VMs built on
+    # it wouldn't boot. Only the file this run created is removed.
+    if ($vhdxCreated -and -not $vhdxComplete -and (Test-Path -LiteralPath $OutVhdx)) {
+        Write-Warning "Build failed - removing the incomplete $OutVhdx."
+        Dismount-VHD -Path $OutVhdx -ErrorAction SilentlyContinue
+        Get-Process wimserv -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 1
+        Remove-Item -LiteralPath $OutVhdx -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $OutVhdx) {
+            Write-Warning "Could not delete $OutVhdx - delete it by hand before using this release."
+        }
+    }
 }
