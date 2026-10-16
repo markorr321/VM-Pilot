@@ -1,12 +1,12 @@
 ﻿@{
     # ----- Identity -----
     RootModule        = 'VM-Pilot.psm1'
-    ModuleVersion     = '0.8.0'
+    ModuleVersion     = '0.9.0'
     GUID              = '5a7b4c3d-9e1f-4a2b-8c5d-1e2f3a4b5c6d'
     Author            = 'Mark Orr'
     CompanyName       = 'Mark Orr'
     Copyright         = '(c) Mark Orr. All rights reserved.'
-    Description       = 'WPF GUI for spinning up disposable Hyper-V VMs and collecting AutoPilot hardware hashes. Downloads Windows 11 install media (26H2, 25H2 or 24H2) straight from Microsoft, resolved from Microsoft''s own media catalog, and builds the parent VHDX for you. Offline mode writes a CSV; Online mode drops a single C:\import.bat that installs Get-WindowsAutopilotImportGUICommunity for in-VM Intune import (AutoPilot v1 and v2).'
+    Description       = 'WPF GUI for spinning up disposable Hyper-V VMs and collecting AutoPilot hardware hashes. Downloads Windows 11 (26H2, 25H2, 24H2) or Windows 10 (22H2) install media in any of Microsoft''s 38 languages straight from Microsoft, resolved from Microsoft''s own media catalog, and builds the parent VHDX for you. Offline mode writes a CSV; Online mode drops a single C:\import.bat that installs Get-WindowsAutopilotImportGUICommunity for in-VM Intune import (AutoPilot v1 and v2).'
 
     # ----- Compatibility -----
     PowerShellVersion = '7.0'
@@ -34,6 +34,7 @@
         'catalogs\26100.4349.250607-1500.xml',
         'catalogs\26200.9457.260913-0221.xml',
         'catalogs\26300.9711.261011-1601.xml',
+        'catalogs\19045.3803.231204-0204.xml',
         'Invoke-VMPilotCloudCleanup.ps1',
         'Reset-VMPilot.ps1',
         'VMPilot.bat',
@@ -48,6 +49,24 @@
             LicenseUri   = 'https://github.com/markorr321/VM-Pilot/blob/main/LICENSE'
             ProjectUri   = 'https://github.com/markorr321/VM-Pilot'
             ReleaseNotes = @'
+0.9.0
+- Language selection. A LANGUAGE dropdown lists the 38 languages Microsoft
+  publishes, read from its catalog, and the media is downloaded in that
+  language. Get-Win11VHDX.ps1 already took -OSLanguage; the GUI now passes it.
+- Windows 10 22H2, the final Windows 10 release (build 19045, December 2023
+  media, SHA1-verified), joins WINDOWS RELEASE as "Win10 22H2"
+  (-Release Win10-22H2). The wizard notes that Windows 10 is out of support.
+- Parents are per release AND language: en-us keeps the existing names
+  (Win11-25H2.vhdx), other languages add a suffix (Win11-25H2-de-de.vhdx),
+  and Windows 10 parents are Win10-22H2[-<language>].vhdx. The builder and
+  GUI share one naming helper, so existing parents are still found.
+- Supplied media is checked for language as well as release, and rejected on
+  a mismatch rather than building a parent under the wrong name.
+- Main window: MODE | LANGUAGE on the top row, and WINDOWS RELEASE on its
+  own full-width row with four releases. New dark dropdown style in the
+  shared theme.
+- Reset-VMPilot.ps1 also clears Win10-*.vhdx parents.
+
 0.8.0
 - The OSD module is no longer used or installed. Media now resolves straight
   from Microsoft's own catalog (products.xml, the one the Media Creation Tool

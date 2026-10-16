@@ -6,7 +6,8 @@
     Removes:
       - All Hyper-V VMs except a known "keep" list (your pre-existing VMs).
       - Their C:\VMs\<name>\ folders.
-      - Every cached parent VHDX (C:\VMs\Win11-*.vhdx -- one per release).
+      - Every cached parent VHDX (C:\VMs\Win11-*.vhdx and Win10-*.vhdx --
+        one per release and language).
       - The cached community AutoPilot script (C:\Tools\VMPilot\...), left
         behind by VM-Pilot 0.5.0 and earlier. Current versions install the
         import GUI from PSGallery inside the VM and cache nothing on the host.
@@ -74,9 +75,11 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 $separator = '=' * 70
 
 # ----- Known paths -----
-# One parent VHDX per Windows release (Win11-25H2.vhdx, Win11-24H2.vhdx, ...),
-# so glob rather than naming a single file.
-$parentVhdx     = @(Get-ChildItem -Path 'C:\VMs\Win11-*.vhdx' -File -ErrorAction SilentlyContinue)
+# One parent VHDX per Windows release and language (Win11-25H2.vhdx,
+# Win11-25H2-de-de.vhdx, Win10-22H2.vhdx, ...), so glob rather than naming a
+# single file.
+$parentGlobs    = @('C:\VMs\Win11-*.vhdx', 'C:\VMs\Win10-*.vhdx')
+$parentVhdx     = @(Get-ChildItem -Path $parentGlobs -File -ErrorAction SilentlyContinue)
 $communityCache = 'C:\Tools\VMPilot\Get-WindowsAutopilotInfoCommunity.ps1'
 $mediaDir       = 'C:\Tools\WinVHDX'
 # The builder's download is named by Microsoft's catalog (e.g.
@@ -152,7 +155,7 @@ Write-Host "`nVMs remaining:" -ForegroundColor Green
 Get-VM | Sort-Object Name | Format-Table Name, State, Uptime -AutoSize
 
 Write-Host 'Cache file presence:' -ForegroundColor Green
-$vhdxLeft = @(Get-ChildItem -Path 'C:\VMs\Win11-*.vhdx' -File -ErrorAction SilentlyContinue)
+$vhdxLeft = @(Get-ChildItem -Path $parentGlobs -File -ErrorAction SilentlyContinue)
 "  parent VHDX  : $(if ($vhdxLeft.Count) { ($vhdxLeft.Name -join ', ') } else { 'False' })"
 "  community PS : $(Test-Path $communityCache)"
 $remaining = @(Get-ChildItem -Path $mediaDir -File -Include '*.esd','*.iso' -Recurse -ErrorAction SilentlyContinue)

@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
-  Downloads Windows 11 install media (26H2, 25H2 or 24H2) from Microsoft and
-  builds a Gen-2/UEFI VHDX from it.
+  Downloads Windows 11 (26H2, 25H2, 24H2) or Windows 10 (22H2) install media
+  from Microsoft, in any of Microsoft's published languages, and builds a
+  Gen-2/UEFI VHDX from it.
 
 .DESCRIPTION
   With no media parameters the download is fully automatic. Media resolves
@@ -26,6 +27,15 @@
   .\Get-Win11VHDX.ps1 -Release 26H2
 
 .EXAMPLE
+  # German media -> C:\VMs\Win11-26H2-de-de.vhdx. en-us parents keep the plain
+  # name; every other language gets a suffix, so languages coexist too.
+  .\Get-Win11VHDX.ps1 -Release 26H2 -OSLanguage de-de
+
+.EXAMPLE
+  # Windows 10 22H2, the final Windows 10 release -> C:\VMs\Win10-22H2.vhdx
+  .\Get-Win11VHDX.ps1 -Release Win10-22H2
+
+.EXAMPLE
   .\Get-Win11VHDX.ps1 -Release 25H2 -Edition Pro -OutVhdx C:\VMs\Win11-25H2.vhdx
 
 .EXAMPLE
@@ -41,7 +51,9 @@
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('26H2','25H2','24H2')] [string]$Release = '25H2',
+    # Keep in step with $VMPilotReleases in VMPilotMediaCatalog.ps1 (a
+    # ValidateSet has to be literal, and the catalog file isn't loaded yet).
+    [ValidateSet('26H2','25H2','24H2','Win10-22H2')] [string]$Release = '25H2',
     [ValidateSet('Home','Pro')]  [string]$Edition  = 'Pro',
     # Licensing channel for downloaded media. Retail is the default because it
     # assumes no volume-licensing agreement; pass Volume if you hold one.
@@ -66,13 +78,16 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Catalog lookup + the release -> build map ($VMPilotReleaseBuilds).
+# Catalog lookup, the release table ($VMPilotReleases) and parent naming.
 . (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1')
 
 # Captured before anything can reassign $Release (the detect step below does).
 # Distinguishes "caller asked for this release" from "caller took the default",
 # which decides whether a release mismatch in supplied media is an error.
-$releaseWasExplicit = $PSBoundParameters.ContainsKey('Release')
+# Same for the language.
+$releaseWasExplicit  = $PSBoundParameters.ContainsKey('Release')
+$languageWasExplicit = $PSBoundParameters.ContainsKey('OSLanguage')
+$OSLanguage = $OSLanguage.ToLowerInvariant()
 
 # --- Admin check ---------------------------------------------------------
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -134,7 +149,7 @@ if ($IsoPath) {
     Write-Host "Updating media catalog from Microsoft..."
     $null = Update-VMPilotMediaCatalog -CacheDir $catalogCache
 
-    Write-Host "Resolving Windows 11 $Release $OSActivation ($OSLanguage) from Microsoft's catalog..."
+    Write-Host "Resolving $($VMPilotReleases[$Release].Label) $OSActivation ($OSLanguage) from Microsoft's catalog..."
     $fu = Get-VMPilotMediaEntry -Release $Release -OSActivation $OSActivation -OSLanguage $OSLanguage `
               -CatalogDir @((Join-Path $PSScriptRoot 'catalogs'), $catalogCache)
     Write-Host "Catalog match: $($fu.Name)"
@@ -366,27 +381,40 @@ Write-Host "Using image index $($imgInfo.ImageIndex): $($imgInfo.ImageName)"
 # -OutVhdx explicitly — the GUI always passes -OutVhdx, so it keeps full
 # control of naming; this auto-naming only kicks in on direct invocation.
 $imgBuild  = ([Version]$imgInfo.Version).Build
-$buildToRelease = @{}
-foreach ($r in $VMPilotReleaseBuilds.Keys) { $buildToRelease[$VMPilotReleaseBuilds[$r]] = $r }
-$detectedRelease = $buildToRelease[$imgBuild]
+$detectedRelease = $VMPilotReleases.Keys | Where-Object { $VMPilotReleases[$_].Build -eq $imgBuild } | Select-Object -First 1
+
+# The image's default UI language, in the catalog's lower-case form. DISM
+# reports it as e.g. "en-US", sometimes with a " (Default)" marker.
+$imgLangs = @($imgInfo.Languages)
+$imgLangRaw = if ($imgLangs.Count -gt [int]$imgInfo.DefaultLanguageIndex) { $imgLangs[[int]$imgInfo.DefaultLanguageIndex] } else { $imgLangs | Select-Object -First 1 }
+$detectedLanguage = ("$imgLangRaw" -replace '\s*\(Default\)', '').Trim().ToLowerInvariant()
+if (-not $detectedLanguage) {
+    Write-Warning "Could not read the image's language - assuming $OSLanguage."
+    $detectedLanguage = $OSLanguage
+}
+
 if ($detectedRelease) {
-    Write-Host "Detected Windows 11 $detectedRelease (build $imgBuild) in image."
+    Write-Host "Detected $($VMPilotReleases[$detectedRelease].Label) ($detectedLanguage, build $imgBuild) in image."
     # Downloaded media always matches by construction, but hand-supplied media
-    # can be anything. When the caller named a release explicitly (the GUI
-    # always does, to keep C:\VMs\Win11-<release>.vhdx honest), a mismatch is
-    # an error rather than something to silently rename around.
+    # can be anything. When the caller named a release or language explicitly
+    # (the GUI always does both, to keep the parent's name honest), a mismatch
+    # is an error rather than something to silently rename around.
     if ($releaseWasExplicit -and $detectedRelease -ne $Release) {
-        throw "Requested -Release $Release but this media is Windows 11 $detectedRelease (build $imgBuild). Supply matching media, or re-run with -Release $detectedRelease."
+        throw "Requested -Release $Release but this media is $($VMPilotReleases[$detectedRelease].Label) (build $imgBuild). Supply matching media, or re-run with -Release $detectedRelease."
     }
     $Release = $detectedRelease
 } else {
     # Unknown/newer build: name it by build number so the file is still
     # accurate and distinct rather than mislabeled with the -Release default.
     Write-Warning "Unrecognized Windows build $imgBuild - naming VHDX by build number."
-    $detectedRelease = "build$imgBuild"
+}
+if ($languageWasExplicit -and $detectedLanguage -ne $OSLanguage) {
+    throw "Requested -OSLanguage $OSLanguage but this media is $detectedLanguage. Supply matching media, or re-run with -OSLanguage $detectedLanguage."
 }
 if (-not $PSBoundParameters.ContainsKey('OutVhdx')) {
-    $OutVhdx = Join-Path (Split-Path $OutVhdx -Parent) "Win11-$detectedRelease.vhdx"
+    $vhdxName = if ($detectedRelease) { Get-VMPilotParentVhdxName -Release $detectedRelease -Language $detectedLanguage }
+                else { "build$imgBuild-$detectedLanguage.vhdx" }
+    $OutVhdx = Join-Path (Split-Path $OutVhdx -Parent) $vhdxName
     New-Item -ItemType Directory -Force (Split-Path $OutVhdx) | Out-Null
     Write-Host "Output VHDX name set from image: $OutVhdx"
 }

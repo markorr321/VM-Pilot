@@ -380,6 +380,87 @@ $script:ThemeXaml = @'
       </Setter>
     </Style>
 
+    <!-- ===================== dropdown ===================== -->
+    <!-- Same surface, border and radius as TextBox; the list pops up dark
+         instead of in the system's light chrome. -->
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Padding" Value="12,7"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="Bd" Background="Transparent" Padding="{TemplateBinding Padding}"
+                    CornerRadius="4" SnapsToDevicePixels="True">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHover}"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ComboBox">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Height" Value="40"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="MaxDropDownHeight" Value="320"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                            IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" Background="{StaticResource SurfaceBackground}"
+                            BorderBrush="{StaticResource BorderBrushNormal}" BorderThickness="1"
+                            CornerRadius="6" SnapsToDevicePixels="True">
+                      <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                            Data="M 0 0 L 5 5 L 10 0" Stroke="#A8A8A8" StrokeThickness="1.5"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderBrushStrong}"/>
+                      </Trigger>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter IsHitTestVisible="False" Margin="14,0,34,0"
+                                VerticalAlignment="Center" HorizontalAlignment="Left"
+                                Content="{TemplateBinding SelectionBoxItem}"
+                                ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+              <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                     IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
+                <Border Background="{StaticResource SurfaceBackground}"
+                        BorderBrush="{StaticResource BorderBrushStrong}" BorderThickness="1"
+                        CornerRadius="6" Margin="0,4,0,0" Padding="4"
+                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                  <ScrollViewer>
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Read-only monospaced block: dialog detail, VM lists, command previews.
          Selectable on purpose — the point of showing a path or a serial is that
          the tech can copy it. -->
@@ -865,6 +946,10 @@ $script:BuilderScript      = $(
     else                              { $localBuilder }
 )
 $script:VMPath             = 'C:\VMs'
+# Release table, language list and parent naming -- shared with the builder
+# so both always agree on what a parent VHDX is called.
+. (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1')
+$script:CatalogDirs        = @((Join-Path $PSScriptRoot 'catalogs'), 'C:\Tools\WinVHDX\catalogs')
 $script:FilesToCopy        = @('C:\Autopilot CSV Collection\AutoPilotHWID-Collection.bat')
 $script:SearchPattern      = 'AutoPilotHWID*'   # Offline v1 — hash CSV
 $script:SearchPatternV2    = 'AutoPilotID*'     # Offline v2 — identifier CSV
@@ -901,7 +986,8 @@ $xaml = @"
   <Grid Margin="32,28,32,28">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/> <!-- Title -->
-      <RowDefinition Height="Auto"/> <!-- Mode -->
+      <RowDefinition Height="Auto"/> <!-- Mode + Language -->
+      <RowDefinition Height="Auto"/> <!-- Windows release -->
       <RowDefinition Height="Auto"/> <!-- VM name -->
       <RowDefinition Height="Auto"/> <!-- CPU/RAM -->
       <RowDefinition Height="Auto"/> <!-- Online-only fields -->
@@ -916,7 +1002,7 @@ $xaml = @"
       <TextBlock Text="Spin up a fresh Hyper-V VM and collect its AutoPilot hardware hash or device identifier." Foreground="#909090" FontSize="13" Margin="0,6,0,0"/>
     </StackPanel>
 
-    <!-- Mode (left) + Win Release (right) -->
+    <!-- Mode (left) + Language (right) -->
     <Grid Grid.Row="1" Margin="0,0,0,18">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
@@ -937,8 +1023,18 @@ $xaml = @"
         </Grid>
       </StackPanel>
 
+      <!-- Filled from Microsoft's catalog by Update-LanguageList, so it lists
+           exactly the languages that can be downloaded. -->
       <StackPanel Grid.Column="2">
-        <TextBlock Text="WIN RELEASE" Style="{StaticResource FieldLabel}"/>
+        <TextBlock Text="LANGUAGE" Style="{StaticResource FieldLabel}"/>
+        <ComboBox x:Name="LanguageBox"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- Windows release: full width so four releases fit. Segment names are
+         "Rel" + the release key with '-' as '_' (see Get-SelectedRelease). -->
+    <StackPanel Grid.Row="2" Margin="0,0,0,18">
+        <TextBlock Text="WINDOWS RELEASE" Style="{StaticResource FieldLabel}"/>
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
@@ -946,10 +1042,14 @@ $xaml = @"
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="6"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <RadioButton Grid.Column="0" x:Name="Rel26H2" GroupName="Release" Content="26H2" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="2" x:Name="Rel25H2" GroupName="Release" Content="25H2" IsChecked="True" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="4" x:Name="Rel24H2" GroupName="Release" Content="24H2" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="0" x:Name="Rel26H2" GroupName="Release" Content="Win11 26H2" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="2" x:Name="Rel25H2" GroupName="Release" Content="Win11 25H2" IsChecked="True" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="4" x:Name="Rel24H2" GroupName="Release" Content="Win11 24H2" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="6" x:Name="RelWin10_22H2" GroupName="Release" Content="Win10 22H2" Style="{StaticResource Segment}"
+                       ToolTip="Final Windows 10 release (December 2023 media). Windows 10 support ended October 2025."/>
         </Grid>
         <!-- Same column layout as the segments above, so the indicator can sit
              directly under whichever release is selected. Update-ReleaseStatus
@@ -963,6 +1063,8 @@ $xaml = @"
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="6"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <StackPanel x:Name="ReleaseStatusPanel" Grid.Column="2" Orientation="Horizontal"
                       HorizontalAlignment="Center">
@@ -971,17 +1073,16 @@ $xaml = @"
                        VerticalAlignment="Center" Foreground="#9A9A9A" Text=""/>
           </StackPanel>
         </Grid>
-      </StackPanel>
-    </Grid>
+    </StackPanel>
 
     <!-- VM name -->
-    <StackPanel Grid.Row="2" Margin="0,0,0,18">
+    <StackPanel Grid.Row="3" Margin="0,0,0,18">
       <TextBlock Text="VM NAME" Style="{StaticResource FieldLabel}"/>
       <TextBox x:Name="VMNameBox" Text="ME1"/>
     </StackPanel>
 
     <!-- CPU/RAM -->
-    <Grid Grid.Row="3" Margin="0,0,0,18">
+    <Grid Grid.Row="4" Margin="0,0,0,18">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*"/>
         <ColumnDefinition Width="20"/>
@@ -1024,7 +1125,7 @@ $xaml = @"
     <!-- Offline-only fields (toggled by Update-ModeUI). Online mode picks its
          AutoPilot version and group tag inside the VM instead: run import.bat
          at the OOBE Shift+F10 prompt and choose v1 or v2 in that GUI. -->
-    <StackPanel Grid.Row="4" x:Name="OfflinePanel" Margin="0,0,0,18">
+    <StackPanel Grid.Row="5" x:Name="OfflinePanel" Margin="0,0,0,18">
       <TextBlock Text="AUTOPILOT VERSION" Style="{StaticResource FieldLabel}"/>
       <Grid Margin="0,0,0,14">
         <Grid.ColumnDefinitions>
@@ -1044,13 +1145,13 @@ $xaml = @"
     </StackPanel>
 
     <!-- Primary button -->
-    <Button Grid.Row="5" x:Name="RunButton" Content="COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,8,0,22"/>
+    <Button Grid.Row="6" x:Name="RunButton" Content="COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,8,0,22"/>
 
     <!-- Divider -->
-    <Border Grid.Row="6" Height="1" Background="#2A2A2A" Margin="0,0,0,22"/>
+    <Border Grid.Row="7" Height="1" Background="#2A2A2A" Margin="0,0,0,22"/>
 
     <!-- Status + progress (top) + completion/serial (centered) + Cleanup link (bottom) -->
-    <Grid Grid.Row="7">
+    <Grid Grid.Row="8">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
@@ -1169,9 +1270,7 @@ $CleanupButton    = $window.FindName('CleanupButton')
 $IntuneButton     = $window.FindName('IntuneButton')
 $IsoWizardButton  = $window.FindName('IsoWizardButton')
 $ExitButton       = $window.FindName('ExitButton')
-$Rel26H2          = $window.FindName('Rel26H2')
-$Rel25H2          = $window.FindName('Rel25H2')
-$Rel24H2          = $window.FindName('Rel24H2')
+$LanguageBox      = $window.FindName('LanguageBox')
 $ReleaseStatus      = $window.FindName('ReleaseStatus')
 $ReleaseDot         = $window.FindName('ReleaseDot')
 $ReleaseStatusPanel = $window.FindName('ReleaseStatusPanel')
@@ -1264,26 +1363,69 @@ function Get-CheckedRadio {
 
 # String-valued sibling of Get-CheckedRadio, for the WIN RELEASE segments —
 # '25H2'/'24H2' aren't integers, so they can't go through the [int[]] version.
-# Order matches the segments left to right. Keep in step with
-# $VMPilotReleaseBuilds in VMPilotMediaCatalog.ps1.
-$script:SupportedReleases = @('26H2','25H2','24H2')
+# Order matches the segments left to right, which follow $VMPilotReleases.
+# A segment is named "Rel" + the key with '-' as '_' (XAML names can't hold
+# '-'), e.g. Win10-22H2 -> RelWin10_22H2.
+$script:SupportedReleases = @($VMPilotReleases.Keys)
 function Get-SelectedRelease {
     foreach ($r in $script:SupportedReleases) {
-        $rb = $window.FindName("Rel$r")
+        $rb = $window.FindName('Rel' + ($r -replace '-', '_'))
         if ($rb -and $rb.IsChecked) { return $r }
     }
-    return $script:SupportedReleases[0]
+    return '25H2'
 }
 
-# Each release has its own parent VHDX, and which one SETUP will build is
-# otherwise invisible -- you could sit on 24H2 with no 24H2 parent and get no
-# hint until the build kicked off. So: say whether the selected release is
-# ready, and name the release on the SETUP button itself. Call this whenever
-# the selection changes or a parent VHDX may have appeared/disappeared.
+# LANGUAGE holds ComboBoxItems: Content is Microsoft's language name, Tag the
+# catalog code (en-us). en-us is the default.
+function Get-SelectedLanguage {
+    $item = $LanguageBox.SelectedItem
+    if ($item -and $item.Tag) { return [string]$item.Tag }
+    return 'en-us'
+}
+
+# Refill LANGUAGE from the selected release's catalog, keeping the current
+# choice when that release offers it. Every release currently publishes the
+# same 38 languages, but the list comes from the catalog rather than assuming.
+function Update-LanguageList {
+    $keep  = Get-SelectedLanguage
+    $langs = @()
+    try { $langs = @(Get-VMPilotMediaLanguages -Release (Get-SelectedRelease) -CatalogDir $script:CatalogDirs) } catch { }
+    if (-not $langs) { $langs = @([pscustomobject]@{ Code = 'en-us'; Name = 'English (United States)' }) }
+
+    $script:UpdatingLanguages = $true
+    try {
+        $LanguageBox.Items.Clear()
+        foreach ($l in $langs) {
+            $item = New-Object System.Windows.Controls.ComboBoxItem
+            $item.Content = $l.Name
+            $item.Tag     = $l.Code
+            [void]$LanguageBox.Items.Add($item)
+        }
+        $pick = @($LanguageBox.Items) | Where-Object { $_.Tag -eq $keep } | Select-Object -First 1
+        if (-not $pick) { $pick = @($LanguageBox.Items) | Where-Object { $_.Tag -eq 'en-us' } | Select-Object -First 1 }
+        $LanguageBox.SelectedItem = $pick
+    } finally { $script:UpdatingLanguages = $false }
+}
+
+# Where the selected release + language's parent lives. Named by the shared
+# catalog helper: en-us keeps Win11-<release>.vhdx, anything else gets a
+# language suffix.
+function Get-ParentVhdxPath {
+    param([string]$Release = (Get-SelectedRelease), [string]$Language = (Get-SelectedLanguage))
+    Join-Path $script:VMPath (Get-VMPilotParentVhdxName -Release $Release -Language $Language)
+}
+
+# Each release + language has its own parent VHDX, and which one SETUP will
+# build is otherwise invisible -- you could sit on 24H2 with no 24H2 parent and
+# get no hint until the build kicked off. So: say whether the selected parent
+# is ready, and name the release on the SETUP button itself. Call this
+# whenever the selection changes or a parent VHDX may have appeared/disappeared.
 function Update-ReleaseStatus {
-    $rel  = Get-SelectedRelease
-    $vhdx = "C:\VMs\Win11-$rel.vhdx"
-    $IsoWizardButton.Content = "SETUP $rel"
+    $rel   = Get-SelectedRelease
+    $lang  = Get-SelectedLanguage
+    $vhdx  = Get-ParentVhdxPath -Release $rel -Language $lang
+    $label = $VMPilotReleases[$rel].Label
+    $IsoWizardButton.Content = "SETUP $label"
 
     # Park the indicator under the selected segment. Release N sits in column
     # 2N (the odd columns are the 6px gutters), matching the segment grid above.
@@ -1296,7 +1438,7 @@ function Update-ReleaseStatus {
     } else {
         $ReleaseDot.Fill    = '#F03A47'
         $ReleaseStatus.Text = 'Not built'
-        $tip                = "SETUP $rel will build $vhdx"
+        $tip                = "SETUP $label will build $vhdx"
     }
     # The dot carries the state; the path lives in a tooltip rather than on the
     # face of the window. The short label stays so the meaning doesn't rest on
@@ -1319,17 +1461,27 @@ $script:WizPSInst    = $null
 $script:WizApplyTimer = $null
 $script:WizCloseTimer = $null
 function Show-Win11IsoWizard {
-    # Defaults to whatever WIN RELEASE is selected in the main window, so the
-    # SETUP button and the auto-triggered path always build the same release
-    # the user is about to deploy.
-    param([ValidateSet('26H2','25H2','24H2')][string]$Release = (Get-SelectedRelease))
+    # Defaults to whatever WINDOWS RELEASE and LANGUAGE are selected in the
+    # main window, so the SETUP button and the auto-triggered path always
+    # build the same parent the user is about to deploy.
+    param(
+        [ValidateScript({ $VMPilotReleases.Contains($_) })][string]$Release = (Get-SelectedRelease),
+        [string]$Language = (Get-SelectedLanguage)
+    )
 
-    $targetVhdx = "C:\VMs\Win11-$Release.vhdx"
+    $targetVhdx = Get-ParentVhdxPath -Release $Release -Language $Language
+    # "Windows 11 26H2" / "Windows 10 22H2", plus the language as Microsoft
+    # names it. Escaped because both land inside XAML attribute values.
+    $osName   = "$($VMPilotReleases[$Release].OS) $($Release -replace '^Win10-', '')"
+    $langItem = @($LanguageBox.Items) | Where-Object { $_.Tag -eq $Language } | Select-Object -First 1
+    $langName = [Security.SecurityElement]::Escape($(if ($langItem) { [string]$langItem.Content } else { $Language }))
+    $isWin10  = $VMPilotReleases[$Release].OS -eq 'Windows 10'
+    $win10Visibility = if ($isWin10) { 'Visible' } else { 'Collapsed' }
 
     $x = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Get Windows 11 $Release Install Media" Width="560" SizeToContent="Height"
+        Title="Get $osName Install Media" Width="560" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
         Background="#161616" Foreground="#FFFFFF"
         FontFamily="Segoe UI Variable, Segoe UI" ResizeMode="NoResize"
@@ -1347,16 +1499,20 @@ function Show-Win11IsoWizard {
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <TextBlock Grid.Row="0" Text="Get Windows 11 $Release Install Media" Style="{StaticResource DialogTitle}" FontSize="20"/>
-    <TextBlock Grid.Row="1" Style="{StaticResource DialogMessage}" Margin="0,8,0,18"
-               Text="Download Windows 11 $Release straight from Microsoft and build the VM-Pilot parent VHDX from it. Nothing to click through - the media is resolved, downloaded, hash-verified and applied for you."/>
+    <TextBlock Grid.Row="0" Text="Get $osName Install Media" Style="{StaticResource DialogTitle}" FontSize="20"/>
+    <StackPanel Grid.Row="1" Margin="0,8,0,18">
+      <TextBlock Style="{StaticResource DialogMessage}"
+                 Text="Download $osName in $langName straight from Microsoft and build the VM-Pilot parent VHDX from it. Nothing to click through - the media is resolved, downloaded, hash-verified and applied for you."/>
+      <TextBlock Style="{StaticResource DialogMessage}" Visibility="$win10Visibility" Margin="0,10,0,0" Foreground="#E3B341"
+                 Text="Windows 10 support ended in October 2025. This is the final 22H2 media (December 2023), so the VM starts unpatched - fine for capturing a hardware hash, but update it if you keep it."/>
+    </StackPanel>
 
     <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,18">
       <StackPanel>
         <TextBlock Style="{StaticResource StepText}" Text="1.  Click DOWNLOAD &amp; BUILD below."/>
-        <TextBlock Style="{StaticResource StepText}" Text="2.  VM-Pilot resolves the official $Release media from Microsoft's own media catalog and downloads it - roughly 4-6 GB, so allow 10-30 minutes on a typical connection."/>
+        <TextBlock Style="{StaticResource StepText}" Text="2.  VM-Pilot resolves the official $osName media in $langName from Microsoft's own media catalog and downloads it - roughly 4-6 GB, so allow 10-30 minutes on a typical connection."/>
         <TextBlock Style="{StaticResource StepText}" Text="3.  The download is checked against Microsoft's published size and hash, then applied to $targetVhdx with a live percentage."/>
-        <TextBlock Style="{StaticResource StepText}" Margin="0" Text="Already have a Windows 11 $Release ISO? Click USE EXISTING ISO instead and pick the file - that skips the download entirely."/>
+        <TextBlock Style="{StaticResource StepText}" Margin="0" Text="Already have $osName media in $langName? Click USE EXISTING ISO instead and pick the file - that skips the download entirely."/>
       </StackPanel>
     </Border>
 
@@ -1418,7 +1574,7 @@ function Show-Win11IsoWizard {
         } catch { }
         $deps = @($deps | Select-Object -Unique)
 
-        $msg    = "Rebuilding replaces the Windows 11 $Release parent VHDX that already exists."
+        $msg    = "Rebuilding replaces the $osName ($Language) parent VHDX that already exists."
         $detail = ($existing | ForEach-Object { $_.FullName }) -join "`r`n"
         if ($deps.Count) {
             $msg   += ' The VM(s) listed below depend on it and must be removed first (CLEANUP VMs), or the rebuild will be blocked.'
@@ -1486,6 +1642,7 @@ function Show-Win11IsoWizard {
             BuilderScript = $script:BuilderScript
             IsoPath       = $IsoPath
             Release       = $Release
+            Language      = $Language
             WizState      = $wizState
         }
 
@@ -1532,8 +1689,9 @@ function Show-Win11IsoWizard {
 
             $script:builtPath = $null
             try {
-                # No -OutVhdx → the builder auto-detects the release and names
-                # the VHDX C:\VMs\Win11-<release>.vhdx.
+                # No -OutVhdx → the builder auto-detects the release and
+                # language and names the VHDX with Get-VMPilotParentVhdxName,
+                # the same helper Get-ParentVhdxPath uses.
                 #
                 # -IsoPath only when the user picked their own media on the UI
                 # thread; omitting it puts the builder on its download path.
@@ -1546,18 +1704,18 @@ function Show-Win11IsoWizard {
                 # -Release is always passed explicitly: it picks which media to
                 # download, and on the supplied-media path it makes the builder
                 # reject an image from the wrong release rather than quietly
-                # writing a VHDX the GUI won't look for.
-                $builderArgs = @{ Release = $Release }
+                # writing a VHDX the GUI won't look for. -OSLanguage likewise.
+                $builderArgs = @{ Release = $Release; OSLanguage = $Language }
                 if ($IsoPath) { $builderArgs['IsoPath'] = $IsoPath }
 
                 & $BuilderScript @builderArgs *>&1 | ForEach-Object {
                     $line = "$_"
                     if     ($line -match '^Updating media catalog')            { WSet 'Checking Microsoft for the latest media catalog…'; WBar -1 }
-                    elseif ($line -match "^Resolving Windows 11")              { WSet 'Resolving media from Microsoft…'; WBar -1 }
+                    elseif ($line -match '^Resolving ')                        { WSet 'Resolving media from Microsoft…'; WBar -1 }
                     elseif ($line -match '^Catalog match: (.+)$')              { WSet "Found: $($Matches[1].Trim())" }
                     elseif ($line -match 'Verifying cached media')             { WSet 'Verifying cached media…'; WBar -1 }
                     elseif ($line -match '^Reusing cached media')              { WSet 'Reusing cached media.'; WBar -1 }
-                    elseif ($line -match '^Downloading media')                 { WSet 'Downloading Windows 11 media…'; WBar 0 }
+                    elseif ($line -match '^Downloading media')                 { WSet 'Downloading Windows media…'; WBar 0 }
                     elseif ($line -match '^Download progress: (\d+)% \((\d+) / (\d+) MB\)') {
                                                                                  $pct = [int]$Matches[1]
                                                                                  WBar $pct
@@ -1573,7 +1731,7 @@ function Show-Win11IsoWizard {
                     elseif ($line -match 'Using supplied ISO')                 { WSet 'Using supplied ISO…'; WBar -1 }
                     elseif ($line -match 'Using downloaded image directly')    { WSet 'Reading downloaded image…'; WBar -1 }
                     elseif ($line -match 'Mounting ISO')                       { WSet 'Mounting ISO…'; WBar -1 }
-                    elseif ($line -match 'Detected Windows 11 (\S+)')          { WSet "Detected Windows 11 $($Matches[1]) - building..." }
+                    elseif ($line -match '^Detected (.+) in image')            { WSet "Detected $($Matches[1]) - building..." }
                     elseif ($line -match 'Output VHDX name set from image: (.+)$') { $script:builtPath = $Matches[1].Trim(); WSet "Target: $script:builtPath" }
                     elseif ($line -match 'Using image index')                  { WSet 'Reading install image…' }
                     elseif ($line -match 'Creating .*GB, dynamic')             { WSet 'Creating empty VHDX…'; WBar -1 }
@@ -1613,7 +1771,7 @@ function Show-Win11IsoWizard {
         if (-not (Confirm-WizardRebuild)) { return }
         $ofd = New-Object Microsoft.Win32.OpenFileDialog
         $ofd.Filter      = 'Windows install media (*.iso;*.esd;*.wim)|*.iso;*.esd;*.wim|All files (*.*)|*.*'
-        $ofd.Title       = "Select your Windows 11 $Release install media"
+        $ofd.Title       = "Select your $osName ($Language) install media"
         $ofd.Multiselect = $false
         if (-not $ofd.ShowDialog($dlg)) { return }
         Start-WizardBuild -IsoPath $ofd.FileName
@@ -1653,10 +1811,11 @@ function Start-Workflow {
     # ignores the group tag (device preparation has no per-device tag).
     $collectId = (-not $online) -and [bool]$ApV2.IsChecked
     $groupTag  = if ($collectId) { '' } else { $GroupTagBox.Text.Trim() }
-    # Each release gets its own parent VHDX, so 25H2 and 24H2 can coexist and
-    # switching between them never rebuilds the other one.
+    # Each release + language gets its own parent VHDX, so they all coexist
+    # and switching between them never rebuilds another one.
     $release    = Get-SelectedRelease
-    $bootSource = "C:\VMs\Win11-$release.vhdx"
+    $language   = Get-SelectedLanguage
+    $bootSource = Get-ParentVhdxPath -Release $release -Language $language
 
     if ([string]::IsNullOrWhiteSpace($vmName)) {
         Set-Result -Text 'VM name cannot be empty.' -Color '#F03A47'
@@ -1670,8 +1829,8 @@ function Start-Workflow {
     # returns, re-check — if the VHDX still isn't there the user cancelled or
     # the build failed, so bail before spawning the VM-creation runspace.
     if (-not (Test-Path $bootSource -PathType Leaf)) {
-        Set-Status -Text "No $release parent VHDX yet — opening the Windows 11 install-media wizard…"
-        Show-Win11IsoWizard -Release $release
+        Set-Status -Text "No $($VMPilotReleases[$release].Label) ($language) parent VHDX yet — opening the install-media wizard…"
+        Show-Win11IsoWizard -Release $release -Language $language
         Update-ReleaseStatus
         if (-not (Test-Path $bootSource -PathType Leaf)) {
             Set-Status -Text 'Parent VHDX not built — cancelled.'
@@ -2303,10 +2462,13 @@ function Show-CleanupDialog {
 
 $CleanupButton.Add_Click({ Show-CleanupDialog; Update-ReleaseStatus })
 
-# Keep the status line and the SETUP label in step with the release segments.
-$Rel26H2.Add_Checked({ Update-ReleaseStatus })
-$Rel25H2.Add_Checked({ Update-ReleaseStatus })
-$Rel24H2.Add_Checked({ Update-ReleaseStatus })
+# Keep the language list, status line and SETUP label in step with the
+# release segments and the language picked.
+foreach ($r in $script:SupportedReleases) {
+    $window.FindName('Rel' + ($r -replace '-', '_')).Add_Checked({ Update-LanguageList; Update-ReleaseStatus })
+}
+$script:UpdatingLanguages = $false
+$LanguageBox.Add_SelectionChanged({ if (-not $script:UpdatingLanguages) { Update-ReleaseStatus } })
 
 # Guided media download + parent-VHDX build. Refresh on return: the wizard may
 # have just built the parent this line reports on.
@@ -2335,9 +2497,10 @@ $window.Add_Closing({
     if ($script:Runspace) { try { $script:Runspace.Close(); $script:Runspace.Dispose() } catch { } }
 })
 
-# Paint the initial release status + SETUP label before the window is shown,
-# so the first frame already tells the user which release is selected and
-# whether its parent VHDX exists.
+# Fill LANGUAGE and paint the initial release status + SETUP label before the
+# window is shown, so the first frame already tells the user which release is
+# selected and whether its parent VHDX exists.
+Update-LanguageList
 Update-ReleaseStatus
 
 [void]$window.ShowDialog()

@@ -18,7 +18,8 @@ GUI, which fronts Andrew Taylor's community script (Online).
 On first launch, VM-Pilot checks Hyper-V is enabled (and offers to enable
 it + reboot if not). Then a single button-click in the host GUI:
 
-1. **Builds** a Windows 11 **25H2** parent VHDX (one-time, cached) via
+1. **Builds** a Windows parent VHDX — Windows 11 26H2 / 25H2 / 24H2 or
+   Windows 10 22H2, in any of Microsoft's 38 languages (one-time, cached) — via
    the bundled `Get-Win11VHDX.ps1` so you don't supply or maintain a template.
 2. **Creates** a differencing-disk child VM in Hyper-V — Gen 2, Secure Boot,
    vTPM, Default Switch — using the built-in Hyper-V cmdlets (no extra module).
@@ -107,24 +108,24 @@ from WMI only, so neither needs network access inside the VM.
 - **PowerShell 7+** (`pwsh.exe`) preferred; **Windows PowerShell 5.1**
   (`powershell.exe`) also supported. See the [PowerShell 5.1 vs 7](#powershell-51-vs-7)
   note below.
-- **Parent VHDX** — built automatically on first use, one per Windows release.
-  When no cached `C:\VMs\Win11-<release>.vhdx` exists for the release selected
-  under **WIN RELEASE**, the GUI opens the **Get Windows 11 Install Media**
-  wizard:
+- **Parent VHDX** — built automatically on first use, one per Windows release
+  and language (see [Parent VHDX names](#parent-vhdx-names)). When none exists
+  for the **WINDOWS RELEASE** and **LANGUAGE** selected, the GUI opens the
+  **Get Windows Install Media** wizard:
   - Click **DOWNLOAD & BUILD**. VM-Pilot resolves the official media for that
     release from Microsoft's media catalog, downloads it from
     `dl.delivery.mp.microsoft.com` (~4–6 GB, live percentage), verifies it
     against Microsoft's published size and hash (see
-    [Release support](#release-support)), and DISM-applies it to
-    `C:\VMs\Win11-<release>.vhdx`.
+    [Release support](#release-support)), and DISM-applies it to the parent
+    VHDX for that release and language.
   - Already have media? **USE EXISTING ISO** opens a file picker and skips
-    the download. Media from a different release than the one selected is
-    rejected rather than silently building the wrong parent.
+    the download. Media from a different release or language than the one
+    selected is rejected rather than silently building the wrong parent.
   - Once the wizard finishes, the pending VM build continues automatically.
   You can also open this wizard any time with the green **SETUP** button to
-  pre-build a parent VHDX. Each release's VHDX is built once and reused, and
-  26H2, 25H2 and 24H2 parents coexist — switching **WIN RELEASE** never
-  rebuilds another.
+  pre-build a parent VHDX. Each parent is built once and reused, and parents
+  for every release and language coexist — switching **WINDOWS RELEASE** or
+  **LANGUAGE** never rebuilds another.
 - **Internet** — once at first build to download the Windows 11 media,
   and from inside the VM during Online enrollment so it can
   reach Microsoft Graph.
@@ -188,14 +189,15 @@ console window, then the host workflow takes over. Equivalent to
 | Field                                  | Notes                                                                  |
 | -------------------------------------- | ---------------------------------------------------------------------- |
 | **MODE** — Offline / Online            | Selects which payload to inject into the VM.                            |
-| **WIN RELEASE** — 25H2 / 24H2          | Windows 11 release the VM is built from. Each has its own cached parent VHDX (`C:\VMs\Win11-<release>.vhdx`) and they coexist, so switching is free once both are built. Defaults to 25H2. |
+| **LANGUAGE**                           | Windows display language for the VM, from the 38 Microsoft publishes. The list is read from Microsoft's catalog. Defaults to English (United States). |
+| **WINDOWS RELEASE** — Win11 26H2 / 25H2 / 24H2, Win10 22H2 | Release the VM is built from. Each release + language has its own cached parent VHDX (see [Parent VHDX names](#parent-vhdx-names)) and they coexist, so switching is free once built. The dot underneath shows whether the selected parent exists. Defaults to Win11 25H2. Win10 22H2 is the final Windows 10 release; see [Release support](#release-support). |
 | **VM NAME**                            | Hyper-V VM name. Must not collide with an existing VM.                   |
 | **CPU CORES** — 1 / 2 / 4              | Defaults to 2. Bump to 4 for faster boot.                                 |
 | **RAM (GB)** — 4 / 8 / 16              | Defaults to 4. Bump to 8 for faster boot.                                 |
 | **GROUP TAG** *(Offline only)*         | Optional. Adds a `Group Tag` column to the CSV. Leave blank to omit.   |
 | **COLLECT HWID** / **COLLECT & UPLOAD** | Label changes with mode. Kicks off the run.                            |
 | **OPEN AUTOPILOT** *(bottom-left)*     | Launches the Intune AutoPilot Devices page in your default browser.    |
-| **SETUP** *(bottom, green)*            | Opens the **Get Windows 11 Install Media** wizard: **DOWNLOAD & BUILD** pulls official 25H2 media from Microsoft and builds the parent VHDX end to end (live download + apply percentages, auto-named by the release inside the image); **USE EXISTING ISO** does the same from media you already have. Warns first if a parent VHDX already exists or a VM depends on it. |
+| **SETUP** *(bottom, green)*            | Opens the **Get Windows Install Media** wizard for the selected release and language: **DOWNLOAD & BUILD** pulls official media from Microsoft and builds the parent VHDX end to end (live download + apply percentages, auto-named by the release inside the image); **USE EXISTING ISO** does the same from media you already have. Warns first if a parent VHDX already exists or a VM depends on it. |
 | **CLEANUP VMs** *(bottom-right, red)*  | Opens a dialog listing every Hyper-V VM with per-row checkboxes plus Remove Selected / Remove All buttons. Each removal stops the VM, deletes it, and wipes its `C:\VMs\<name>` folder. An optional **Also remove records from Intune / Autopilot / Entra ID** checkbox additionally offboards each removed VM's cloud identity (records-only, keyed on BIOS serial) — see [Removing tenant records](#removing-tenant-records-cleanup-vms). |
 | **EXIT** *(bottom-right, gray)*        | Closes the GUI.                                                         |
 
@@ -214,8 +216,8 @@ Explorer with the file selected. Errors render in red in the same slot.
   animated progress bar), then a **Reboot Required** dialog. After reboot,
   run `Start-VMPilot` again and the check passes silently.
 - **First click of COLLECT HWID** — if no cached parent VHDX exists for the
-  selected **WIN RELEASE** (`C:\VMs\Win11-<release>.vhdx`), the **Get Windows
-  11 Install Media** wizard opens. **DOWNLOAD & BUILD** handles it end to end:
+  selected **WINDOWS RELEASE** and **LANGUAGE**, the **Get Windows Install
+  Media** wizard opens. **DOWNLOAD & BUILD** handles it end to end:
   ~10-30 min for the media download (live percentage) plus ~5-10 min for the
   apply. When it finishes, the VM build continues automatically. Each
   release's parent VHDX is built once and cached, and the downloaded media is
@@ -233,50 +235,74 @@ Explorer with the file selected. Errors render in red in the same slot.
 The green **SETUP** button is an on-demand alternative to the auto-triggered
 build dialog — useful for pre-building a parent VHDX ahead of time.
 
-1. Click **SETUP** → the **Get Windows 11 Install Media** wizard opens.
+1. Click **SETUP** → the **Get Windows Install Media** wizard opens.
 2. Click **DOWNLOAD & BUILD** and watch the live status: *Resolving media
    from Microsoft… → Downloading… NN% (n / n MB) → Verifying download
-   (SHA256)… → Detected Windows 11 25H2 → Applying Windows image… NN% →
-   Writing UEFI… → Finalizing*.
-3. The VHDX is named for the release inside the image
-   (`C:\VMs\Win11-25H2.vhdx`). On success the wizard shows **Build your first
-   VM!** and closes itself.
+   (SHA256)… → Detected Win11 25H2 (en-us, build 26200) → Applying Windows
+   image… NN% → Writing UEFI… → Finalizing*.
+3. The VHDX is named for the release and language inside the image
+   (`C:\VMs\Win11-25H2.vhdx`, `C:\VMs\Win11-25H2-de-de.vhdx`, ...). On
+   success the wizard shows **Build your first VM!** and closes itself.
 
-The wizard builds whichever release is selected under **WIN RELEASE** in the
-main window — its title and steps name that release, and its "already exists"
-warning is scoped to that release's parent only.
+The wizard builds whichever release and language are selected in the main
+window — its title and steps name them, and its "already exists" warning is
+scoped to that one parent only. For Win10 22H2 it also notes that Windows 10
+is out of support.
 
 Prefer to supply your own media — because you already have an ISO, or because
 your network blocks the download — click **USE EXISTING ISO** instead, pick
 the file, and the wizard skips straight to the apply. `.iso` is mounted;
-a `.esd`/`.wim` is applied directly. Media whose release doesn't match the
-selected one is rejected, so you can't accidentally build a 24H2 parent while
-25H2 is selected.
+a `.esd`/`.wim` is applied directly. Media whose release or language doesn't
+match the selection is rejected, so you can't accidentally build a 24H2 parent
+while 25H2 is selected, or a French one while German is.
 
 From the CLI the same paths are:
 
 ```powershell
-.\Get-Win11VHDX.ps1                          # download 25H2 + build
-.\Get-Win11VHDX.ps1 -Release 26H2            # download 26H2 + build
-.\Get-Win11VHDX.ps1 -Release 24H2            # download 24H2 + build
+.\Get-Win11VHDX.ps1                          # download Win11 25H2 (en-us) + build
+.\Get-Win11VHDX.ps1 -Release 26H2            # download Win11 26H2 + build
+.\Get-Win11VHDX.ps1 -Release Win10-22H2      # download Win10 22H2 + build
+.\Get-Win11VHDX.ps1 -OSLanguage de-de        # German media -> Win11-25H2-de-de.vhdx
 .\Get-Win11VHDX.ps1 -PickIso                 # file picker, then build
 .\Get-Win11VHDX.ps1 -IsoPath D:\Win11.iso    # explicit media, then build
 ```
 
-`-OSActivation Retail|Volume` (default `Retail`) and `-OSLanguage en-us`
-select which catalog entry to download.
+`-OSActivation Retail|Volume` (default `Retail`) and `-OSLanguage` (default
+`en-us`) select which catalog entry to download. An unknown language fails
+straight away and lists the ones Microsoft publishes.
 
 ### Release support
 
-| Release | Build | Catalog hash | Parent VHDX |
-| ------- | ----- | ------------ | ----------- |
-| 26H2 | 26300 | SHA256 | `C:\VMs\Win11-26H2.vhdx` |
-| 25H2 *(default)* | 26200 | SHA256 | `C:\VMs\Win11-25H2.vhdx` |
-| 24H2 | 26100 | SHA1 only | `C:\VMs\Win11-24H2.vhdx` |
+| Release | `-Release` | Build | Catalog hash | Parent VHDX (en-us) |
+| ------- | ---------- | ----- | ------------ | ------------------- |
+| Windows 11 26H2 | `26H2` | 26300 | SHA256 | `C:\VMs\Win11-26H2.vhdx` |
+| Windows 11 25H2 *(default)* | `25H2` | 26200 | SHA256 | `C:\VMs\Win11-25H2.vhdx` |
+| Windows 11 24H2 | `24H2` | 26100 | SHA1 only | `C:\VMs\Win11-24H2.vhdx` |
+| Windows 10 22H2 | `Win10-22H2` | 19045 | SHA1 only | `C:\VMs\Win10-22H2.vhdx` |
 
 Every download is checked against the size and hash in Microsoft's catalog
-before the apply starts. Microsoft publishes SHA256 from 25H2 on; the 24H2
-catalog carries only SHA1, which the builder uses instead.
+before the apply starts. Microsoft publishes SHA256 from 25H2 on; the 24H2 and
+Windows 10 catalogs carry only SHA1, which the builder uses instead.
+
+**Windows 10 22H2** is the final Windows 10 release, and Windows 10 left
+support in October 2025. Microsoft's catalog serves the December 2023 refresh
+(19045.3803), so the VM starts unpatched. That's fine for capturing a hardware
+hash; patch it if the VM will live longer. Earlier Windows 10 releases aren't
+in Microsoft's catalog.
+
+### Parent VHDX names
+
+One parent per release and language, all in `C:\VMs`:
+
+| Language | Name | Example |
+| -------- | ---- | ------- |
+| English (United States) | `<release>.vhdx` | `Win11-25H2.vhdx`, `Win10-22H2.vhdx` |
+| Any other | `<release>-<language>.vhdx` | `Win11-25H2-de-de.vhdx`, `Win10-22H2-ja-jp.vhdx` |
+
+en-us keeps the plain names earlier versions used, so existing parents are
+still found. The builder and the GUI share one naming helper
+(`Get-VMPilotParentVhdxName` in `VMPilotMediaCatalog.ps1`), so they always
+agree.
 
 The catalog hands out `http://dl.delivery.mp.microsoft.com/...` URLs — plain
 HTTP, and that host does not answer on HTTPS, so the URL cannot simply be
@@ -545,7 +571,7 @@ from its publisher.
   module; the current resolver follows his OSDCloud design (Microsoft's
   `products.xml`, refreshed from the Update Metadata Service, plus per-build
   snapshots) and was built on his recommendation. No OSD code is included; the
-  24H2/25H2 snapshots come from his catalog collection.
+  24H2, 25H2 and Windows 10 22H2 snapshots come from his catalog collection.
   Please star and support the project: https://github.com/OSDeploy/OSD
 - **Original CLI workflow that this replaced** —
   https://github.com/markorr321/HyperPilot-Offline-HWID-Collection-Workflow

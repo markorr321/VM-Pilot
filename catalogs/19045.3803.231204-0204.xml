@@ -1,0 +1,694 @@
+<MCT>
+  <Catalogs>
+    <Catalog version="2.1">
+      <PublishedMedia>
+        <Files>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ar-sa.esd</FileName>
+            <LanguageCode>ar-sa</LanguageCode>
+            <Language>Arabic (Saudi Arabia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3857748392</Size>
+            <Sha1>9037a9c4712595a88819bd3877d077942b9a093b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/81e85cf2-d4e4-4836-b265-7f8ad61b84c3/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ar-sa.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_bg-bg.esd</FileName>
+            <LanguageCode>bg-bg</LanguageCode>
+            <Language>Bulgarian (Bulgaria)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3951412471</Size>
+            <Sha1>fe9ff5f2beb8bdb9d5b674cd9eb81b1688fd4478</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/bff44c2c-2693-42ad-be88-56a0bc0322f8/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_bg-bg.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_cs-cz.esd</FileName>
+            <LanguageCode>cs-cz</LanguageCode>
+            <Language>Czech (Czechia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3950730192</Size>
+            <Sha1>4504ce6161b2bab2157c0da2a3d68547ca12fb0b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/467fb390-7396-4fbe-bb59-516eca4e6d67/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_cs-cz.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_da-dk.esd</FileName>
+            <LanguageCode>da-dk</LanguageCode>
+            <Language>Danish (Denmark)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3977798488</Size>
+            <Sha1>eff854c3c09d0e2933afa70e856ac0c759c46f2b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/86c9daa4-aa47-4861-8057-61d442bde487/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_da-dk.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_de-de.esd</FileName>
+            <LanguageCode>de-de</LanguageCode>
+            <Language>German (Germany)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4080021075</Size>
+            <Sha1>fe297207f5f3c99a9764696267d5693a7e8747f6</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/f13919c0-3ec3-4010-872d-dd8e16462c8a/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_de-de.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_el-gr.esd</FileName>
+            <LanguageCode>el-gr</LanguageCode>
+            <Language>Greek (Greece)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3973125402</Size>
+            <Sha1>e7f932ecc995ab33fa97d09b728c1bdf0e435f20</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/8868c0f0-63fd-4fb4-a301-68730827bc3e/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_el-gr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_en-gb.esd</FileName>
+            <LanguageCode>en-gb</LanguageCode>
+            <Language>English (United Kingdom)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4029086170</Size>
+            <Sha1>caa24a06d73531b5b588ed717a185a72d57f128b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b4fe2c14-0069-421d-a78d-64f75c2828f0/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_en-gb.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_en-us.esd</FileName>
+            <LanguageCode>en-us</LanguageCode>
+            <Language>English (United States)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4042148073</Size>
+            <Sha1>f25b51b55657c2117f9df01d4c7f76d17061a401</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/455b6b1a-101f-4f21-a4be-ed8b9f07d87a/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_en-us.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_es-es.esd</FileName>
+            <LanguageCode>es-es</LanguageCode>
+            <Language>Spanish (Spain, International Sort)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4047743223</Size>
+            <Sha1>831bfb1c430f062623c135dd99efec5060018918</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/04688955-848c-4d19-aa71-e3ec6c08b3a1/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_es-es.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_es-mx.esd</FileName>
+            <LanguageCode>es-mx</LanguageCode>
+            <Language>Spanish (Mexico)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3871533838</Size>
+            <Sha1>d7f1e4993ea6f9aeb632a478111f68e99500f1da</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/217079ed-b4f7-47b8-8a97-f2838bb7930b/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_es-mx.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_et-ee.esd</FileName>
+            <LanguageCode>et-ee</LanguageCode>
+            <Language>Estonian (Estonia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3919747292</Size>
+            <Sha1>512edfae1762ca7e4422c530933238d78922d25e</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/0447c15e-7a3e-4bb7-be4c-dce6082af03f/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_et-ee.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fi-fi.esd</FileName>
+            <LanguageCode>fi-fi</LanguageCode>
+            <Language>Finnish (Finland)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3952728398</Size>
+            <Sha1>305cada7df25918a5287adf665134a7742c66e47</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/d78865c2-4482-4f33-8b2d-10f16bb2703d/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fi-fi.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fr-ca.esd</FileName>
+            <LanguageCode>fr-ca</LanguageCode>
+            <Language>French (Canada)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3897944680</Size>
+            <Sha1>cd43b6246014c50906a04aa2e9f98e34c8281b55</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/d106c192-f90a-4fb8-9e75-a81fb7543b6f/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fr-ca.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fr-fr.esd</FileName>
+            <LanguageCode>fr-fr</LanguageCode>
+            <Language>French (France)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4045682281</Size>
+            <Sha1>0faaf0d1013b5da37f1f36a04c6e7aa0d7fdd8e3</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/3f609b53-1861-40d3-85a5-f0783c91d62c/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_fr-fr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_he-il.esd</FileName>
+            <LanguageCode>he-il</LanguageCode>
+            <Language>Hebrew (Israel)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3856529904</Size>
+            <Sha1>d14c87e875bf1c9be8b89e1c8cf716c2d5a5e0dc</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/0664f66e-3455-4c78-bc42-2a823e2d3e9a/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_he-il.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_hr-hr.esd</FileName>
+            <LanguageCode>hr-hr</LanguageCode>
+            <Language>Croatian (Croatia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3939411632</Size>
+            <Sha1>6e3aae2efff7c2e82b330b60c5cce21289861dc8</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/64206449-d4a7-446e-b89a-6b72832398fe/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_hr-hr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_hu-hu.esd</FileName>
+            <LanguageCode>hu-hu</LanguageCode>
+            <Language>Hungarian (Hungary)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3947029057</Size>
+            <Sha1>61ce9a9fca6665f5dbfda9dff6a6a779aa26f381</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/555a3599-c8e2-424c-8bad-8776ddd7d1f6/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_hu-hu.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_it-it.esd</FileName>
+            <LanguageCode>it-it</LanguageCode>
+            <Language>Italian (Italy)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3992362376</Size>
+            <Sha1>22dec133dce06ecc895e4d43e981ce3ecf6213d4</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/e450435d-7de7-41dc-88de-9dd6a93f77a0/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_it-it.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ja-jp.esd</FileName>
+            <LanguageCode>ja-jp</LanguageCode>
+            <Language>Japanese (Japan)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4039941031</Size>
+            <Sha1>1f7dc85625b7b1220016935b292c7f2c11e315e7</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/add9cfea-77d5-4d5c-9de9-72187d5750ce/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ja-jp.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ko-kr.esd</FileName>
+            <LanguageCode>ko-kr</LanguageCode>
+            <Language>Korean (Korea)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3863710477</Size>
+            <Sha1>992d5e787566c8b26a17c430202f0a660374352c</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/72a19c9e-d69d-4a57-9a90-c41b6421e48f/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ko-kr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_lt-lt.esd</FileName>
+            <LanguageCode>lt-lt</LanguageCode>
+            <Language>Lithuanian (Lithuania)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3925185733</Size>
+            <Sha1>3d57afaec70659d023faf2e0362c47347d6ff8b2</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/f7113780-6b18-40ee-8d1f-7895242730d9/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_lt-lt.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_lv-lv.esd</FileName>
+            <LanguageCode>lv-lv</LanguageCode>
+            <Language>Latvian (Latvia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3920149870</Size>
+            <Sha1>71cd925da1f8d765da904099a6fc5bbcc3cda3a4</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/9b533e2d-ecd3-404f-b4bd-743627de7d62/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_lv-lv.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_nb-no.esd</FileName>
+            <LanguageCode>nb-no</LanguageCode>
+            <Language>Norwegian Bokmål (Norway)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3945654686</Size>
+            <Sha1>1d39af85557345d6f1656a7af16948adacd4ff75</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/799bbb3b-73fc-4af2-9b47-e82ce858eb6e/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_nb-no.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_nl-nl.esd</FileName>
+            <LanguageCode>nl-nl</LanguageCode>
+            <Language>Dutch (Netherlands)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3950337086</Size>
+            <Sha1>3e7223bb3235d0bfdbbe4d4c29337016768024ee</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/521b098a-d2f2-4fec-ba43-0654071d19e8/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_nl-nl.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pl-pl.esd</FileName>
+            <LanguageCode>pl-pl</LanguageCode>
+            <Language>Polish (Poland)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3968701825</Size>
+            <Sha1>02ad8480e2bc392b85d47a4b8f2205b9d41cb572</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/bc18df55-99e7-4b6c-8748-1550a328dabc/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pl-pl.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pt-br.esd</FileName>
+            <LanguageCode>pt-br</LanguageCode>
+            <Language>Portuguese (Brazil)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3872469671</Size>
+            <Sha1>82fdb4b3ae8d6517f08e01f3dad5bb87180c023b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/40bca0ed-42d3-48d1-8d44-a269bf2b752a/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pt-br.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pt-pt.esd</FileName>
+            <LanguageCode>pt-pt</LanguageCode>
+            <Language>Portuguese (Portugal)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3965868286</Size>
+            <Sha1>0623f19523674a23851ec97e92ca69f433754c89</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/20511c4e-3694-442f-92e9-f7ed55c9bb1b/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_pt-pt.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ro-ro.esd</FileName>
+            <LanguageCode>ro-ro</LanguageCode>
+            <Language>Romanian (Romania)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3934880434</Size>
+            <Sha1>8bb08fe272750f169296611c72c1ab859512f2ef</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b081c583-39e7-455e-9097-a360a30a145d/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ro-ro.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ru-ru.esd</FileName>
+            <LanguageCode>ru-ru</LanguageCode>
+            <Language>Russian (Russia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3873485463</Size>
+            <Sha1>47f6bf7a061d9929083d6549003c857439cbb9aa</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/98d6152e-f82c-4961-be41-e1b9f59aea75/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_ru-ru.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sk-sk.esd</FileName>
+            <LanguageCode>sk-sk</LanguageCode>
+            <Language>Slovak (Slovakia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3948568249</Size>
+            <Sha1>31fc6bac020c9fdbf569812f9ab7a01e53a3929c</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/1ff3e47c-cb84-4e19-bab3-0f87c490fcb9/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sk-sk.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sl-si.esd</FileName>
+            <LanguageCode>sl-si</LanguageCode>
+            <Language>Slovenian (Slovenia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3943289828</Size>
+            <Sha1>29322f50fe28ca1b9e019c067280a3ab0dd79428</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/937bd6cc-5164-4420-8bbc-191b1b352849/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sl-si.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sr-latn-rs.esd</FileName>
+            <LanguageCode>sr-latn-rs</LanguageCode>
+            <Language>Serbian (Latin, Serbia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3803093061</Size>
+            <Sha1>838cb520453f779ee7e798007ac883d78e3f8223</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/e64a953d-ece9-4a99-9dce-ebdc85de9c68/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sr-latn-rs.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sv-se.esd</FileName>
+            <LanguageCode>sv-se</LanguageCode>
+            <Language>Swedish (Sweden)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3945835768</Size>
+            <Sha1>65f8167edba6de8da018161b939f6ca680e324c4</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/d763de70-a805-4a8e-ac27-a53d5786f8ee/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_sv-se.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_th-th.esd</FileName>
+            <LanguageCode>th-th</LanguageCode>
+            <Language>Thai (Thailand)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3820140457</Size>
+            <Sha1>7e28c835e37b16993a6721f9706b953ebf46812a</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/e6a03644-ca0a-41ab-ac94-d051964a0272/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_th-th.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_tr-tr.esd</FileName>
+            <LanguageCode>tr-tr</LanguageCode>
+            <Language>Turkish (Turkey)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3806297883</Size>
+            <Sha1>7450c8da4b8ccae25cba3586742d0dc799f78594</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/9d7870a1-a81a-4f47-a643-09a0774792fb/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_tr-tr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_uk-ua.esd</FileName>
+            <LanguageCode>uk-ua</LanguageCode>
+            <Language>Ukrainian (Ukraine)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3814814316</Size>
+            <Sha1>81b734e38b818e24226ab02006fe3c89cfeb7dd3</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b565ddb1-0231-4370-b984-932882108a32/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_uk-ua.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_zh-cn.esd</FileName>
+            <LanguageCode>zh-cn</LanguageCode>
+            <Language>Chinese (Simplified, China)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4059385054</Size>
+            <Sha1>71099335022dc60ab894df65c8f4953c37ba3a83</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/210d7c30-d427-47d9-8e8c-a2abad9d8e5b/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_zh-cn.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_zh-tw.esd</FileName>
+            <LanguageCode>zh-tw</LanguageCode>
+            <Language>Chinese (Traditional, Taiwan)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4033436202</Size>
+            <Sha1>4675288ad2b6fe263e8784ce5c27b8f088d3f2b6</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/6bbfb675-fad3-448c-a74b-5c1feb3398cc/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTBUSINESS_VOL_x64FRE_zh-tw.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ar-sa.esd</FileName>
+            <LanguageCode>ar-sa</LanguageCode>
+            <Language>Arabic (Saudi Arabia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3978057283</Size>
+            <Sha1>2119ef0efd432f98cdccdf525cd17fcceacef111</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/39d366c6-bb66-4938-9a78-0670eda8304d/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ar-sa.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_bg-bg.esd</FileName>
+            <LanguageCode>bg-bg</LanguageCode>
+            <Language>Bulgarian (Bulgaria)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4047436078</Size>
+            <Sha1>833e42d96e91b43f4ab6f4dc0fea423d78ce6564</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/21679c3a-71b6-4f85-9b77-2cb3325c5596/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_bg-bg.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_cs-cz.esd</FileName>
+            <LanguageCode>cs-cz</LanguageCode>
+            <Language>Czech (Czechia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4046256741</Size>
+            <Sha1>0ebc5f6425a4e228fab66ac39d92ac5f5521d3f1</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/201c0048-0542-4bd1-bacc-6ea520052536/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_cs-cz.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_da-dk.esd</FileName>
+            <LanguageCode>da-dk</LanguageCode>
+            <Language>Danish (Denmark)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4067688642</Size>
+            <Sha1>ce7fd73832d4fdc887ad62d9db77fe0fccaf4f39</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b509821a-eba2-4ba8-98aa-3414b6471f5e/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_da-dk.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_de-de.esd</FileName>
+            <LanguageCode>de-de</LanguageCode>
+            <Language>German (Germany)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4176787671</Size>
+            <Sha1>b8332df31569a04be07693f0c80afefbee5f15cb</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/9596877d-e4c2-4468-b71d-da7627caf104/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_de-de.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_el-gr.esd</FileName>
+            <LanguageCode>el-gr</LanguageCode>
+            <Language>Greek (Greece)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4059855321</Size>
+            <Sha1>9539463d1b8d5b0b027c1a6ddf34734717524cbd</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/d8b7f569-0db4-4039-aaed-d4cb64cc6c36/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_el-gr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_en-gb.esd</FileName>
+            <LanguageCode>en-gb</LanguageCode>
+            <Language>English (United Kingdom)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4169420826</Size>
+            <Sha1>ba23ba79807a76f4efb922e639c3aba2e4bf889f</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/c8ba26f0-72f8-44df-80df-cfad71e9abeb/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_en-gb.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_en-us.esd</FileName>
+            <LanguageCode>en-us</LanguageCode>
+            <Language>English (United States)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4164077935</Size>
+            <Sha1>e35f49be74010d22e1bf9d2f200e48f3f7fd0a66</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/f7d48c2e-eb2c-4f13-97e1-45a08c90bcfe/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_en-us.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_es-es.esd</FileName>
+            <LanguageCode>es-es</LanguageCode>
+            <Language>Spanish (Spain, International Sort)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4175023265</Size>
+            <Sha1>5ed5af0d0e5b3523cb649b40f1bf9c5d45ad6aab</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/f257630d-382d-414a-bdd8-99d2b6ef9c38/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_es-es.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_es-mx.esd</FileName>
+            <LanguageCode>es-mx</LanguageCode>
+            <Language>Spanish (Mexico)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3975451213</Size>
+            <Sha1>89a518e26b04885b172242f84debd953745e185c</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/829390eb-6e1c-4c3b-a86d-9cfe1d2e3daa/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_es-mx.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_et-ee.esd</FileName>
+            <LanguageCode>et-ee</LanguageCode>
+            <Language>Estonian (Estonia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4018186560</Size>
+            <Sha1>a5efc51aa6cf7003d4c87737600e097bc4d2569e</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/94843927-e06b-4be7-8825-46989f26d7a4/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_et-ee.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fi-fi.esd</FileName>
+            <LanguageCode>fi-fi</LanguageCode>
+            <Language>Finnish (Finland)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4050854678</Size>
+            <Sha1>f0a6fdbd471f13b009aa03d4e2d95da8d25d6a8a</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/9c1da917-dc7f-47a8-81fe-97344d254de8/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fi-fi.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-ca.esd</FileName>
+            <LanguageCode>fr-ca</LanguageCode>
+            <Language>French (Canada)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3975050279</Size>
+            <Sha1>d035018417af686fc854850966e22cc89b4f1336</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/ba9f4677-1dff-4286-bf73-8b03476cf5d8/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-ca.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd</FileName>
+            <LanguageCode>fr-fr</LanguageCode>
+            <Language>French (France)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4172210067</Size>
+            <Sha1>ff42440eb62695fbabeac9111099a59b561a87f1</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/46aa3f45-b934-4249-8b84-60970767fb82/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_fr-fr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_he-il.esd</FileName>
+            <LanguageCode>he-il</LanguageCode>
+            <Language>Hebrew (Israel)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3935995562</Size>
+            <Sha1>cebc14234c779670c1bfcf56f6638bc148eb1153</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/7d23c7a4-4358-4df0-a976-c9855c142347/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_he-il.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_hr-hr.esd</FileName>
+            <LanguageCode>hr-hr</LanguageCode>
+            <Language>Croatian (Croatia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4025863710</Size>
+            <Sha1>30f335514dd4a98ebd3905f8e6105a855075ced8</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/9b08d510-ad85-4fd4-9b98-494844767b8c/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_hr-hr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_hu-hu.esd</FileName>
+            <LanguageCode>hu-hu</LanguageCode>
+            <Language>Hungarian (Hungary)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4046217226</Size>
+            <Sha1>05b54d9118597832ab0d16db7d97c1af1d7471cd</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/d961ba80-ae53-4496-95e6-adbbc4609723/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_hu-hu.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_it-it.esd</FileName>
+            <LanguageCode>it-it</LanguageCode>
+            <Language>Italian (Italy)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4098070638</Size>
+            <Sha1>f69dd8994b155b7c326f2f55d5fb04e9493d7cdb</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/562507fc-4cbb-4a8c-a350-7a2d6a7f949a/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_it-it.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ja-jp.esd</FileName>
+            <LanguageCode>ja-jp</LanguageCode>
+            <Language>Japanese (Japan)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4121308206</Size>
+            <Sha1>45caa35f121edbf5e96b09ad999053d288afa25c</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/6e1da015-60be-4792-9fbe-eb24a9196c8d/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ja-jp.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ko-kr.esd</FileName>
+            <LanguageCode>ko-kr</LanguageCode>
+            <Language>Korean (Korea)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3955051946</Size>
+            <Sha1>a39fb6ff19f14ed12f0a274adb4982c7374981ab</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/49b275b7-dcce-4e80-acdf-f925debb0dae/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ko-kr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_lt-lt.esd</FileName>
+            <LanguageCode>lt-lt</LanguageCode>
+            <Language>Lithuanian (Lithuania)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4016207526</Size>
+            <Sha1>daaf51acc44e13894e91c7914564c092bc379ef7</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b14a1dec-9d12-496d-8573-2f7c9dd5dd22/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_lt-lt.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_lv-lv.esd</FileName>
+            <LanguageCode>lv-lv</LanguageCode>
+            <Language>Latvian (Latvia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4019026854</Size>
+            <Sha1>26955c8e70a2971ae431d7703d7e670389428f9b</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/7457ba79-b722-4d81-be01-e85827456bf8/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_lv-lv.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_nb-no.esd</FileName>
+            <LanguageCode>nb-no</LanguageCode>
+            <Language>Norwegian Bokmål (Norway)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4045746565</Size>
+            <Sha1>a16442801ec13981abe8dd4acb0afc4cbf37579e</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/cbe010a5-a624-4f71-80ec-526d67e2a12b/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_nb-no.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_nl-nl.esd</FileName>
+            <LanguageCode>nl-nl</LanguageCode>
+            <Language>Dutch (Netherlands)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4045298164</Size>
+            <Sha1>f04eca591c447dc2929a93c94b5707662d6b5154</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/054a32d4-2de0-4eed-b1f5-9a6d9f5ab8c0/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_nl-nl.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pl-pl.esd</FileName>
+            <LanguageCode>pl-pl</LanguageCode>
+            <Language>Polish (Poland)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4069799450</Size>
+            <Sha1>3eb231e1fb4795a977113251790379182ca0f745</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/8c1099f7-5d3e-49e1-9371-3b64d9b03fae/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pl-pl.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pt-br.esd</FileName>
+            <LanguageCode>pt-br</LanguageCode>
+            <Language>Portuguese (Brazil)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3985220357</Size>
+            <Sha1>5d07b26c08683668715f4afff41a578bc39e72a4</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/da057c67-60d0-4884-81dc-9817dafba10c/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pt-br.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pt-pt.esd</FileName>
+            <LanguageCode>pt-pt</LanguageCode>
+            <Language>Portuguese (Portugal)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4099286858</Size>
+            <Sha1>1798e2e2352516a261a61dbb84c71047aea45f6f</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b18aa3b3-6a2a-4b92-baba-17a48fac28ec/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_pt-pt.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ro-ro.esd</FileName>
+            <LanguageCode>ro-ro</LanguageCode>
+            <Language>Romanian (Romania)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4023917535</Size>
+            <Sha1>72e61f2d32539ad4a6efb0895ff6395e07897009</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/a9d84bcb-e2ac-48d6-abdd-0593bf48c311/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ro-ro.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ru-ru.esd</FileName>
+            <LanguageCode>ru-ru</LanguageCode>
+            <Language>Russian (Russia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3978977522</Size>
+            <Sha1>22a4167e3814e33bcb6f5757e62f2ba9c3d5c5e6</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/63b2b0d8-293f-47fb-a60d-793e2b2480c2/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_ru-ru.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sk-sk.esd</FileName>
+            <LanguageCode>sk-sk</LanguageCode>
+            <Language>Slovak (Slovakia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4029185753</Size>
+            <Sha1>58b5d832727db7225f9998835f2316ecee5ce0bc</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/686d4c7c-15c3-480c-af23-0866f02a05c6/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sk-sk.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sl-si.esd</FileName>
+            <LanguageCode>sl-si</LanguageCode>
+            <Language>Slovenian (Slovenia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4030047540</Size>
+            <Sha1>0f1a4a2c5ab3b5025e159dd83064e872e5368d48</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/8e357a7a-e3a5-47bc-ac20-05129f603c4f/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sl-si.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sr-latn-rs.esd</FileName>
+            <LanguageCode>sr-latn-rs</LanguageCode>
+            <Language>Serbian (Latin, Serbia)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3904958105</Size>
+            <Sha1>382e9724230b5782321894ef616ade107bda54eb</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/1059e6b1-028e-4a47-ae87-7e28b6a74c58/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sr-latn-rs.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sv-se.esd</FileName>
+            <LanguageCode>sv-se</LanguageCode>
+            <Language>Swedish (Sweden)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4049969158</Size>
+            <Sha1>2e662f8dc692fd8a2b5b5a8452997503206f7e8f</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/87fe14cb-3b0e-454d-9328-7bc11841842c/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_sv-se.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_th-th.esd</FileName>
+            <LanguageCode>th-th</LanguageCode>
+            <Language>Thai (Thailand)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3921079997</Size>
+            <Sha1>a8c4567e5abdbe14edd43b2c90e0af1e8a25c2f6</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/e9cb521e-49a2-4659-a348-404e6c8f3fab/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_th-th.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_tr-tr.esd</FileName>
+            <LanguageCode>tr-tr</LanguageCode>
+            <Language>Turkish (Turkey)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3926396442</Size>
+            <Sha1>93b697ff8e6f2bc0d8a72ec39bbd91e87a55bb20</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/b10c0e03-7b42-424b-a7fe-4905ab5dedc7/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_tr-tr.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_uk-ua.esd</FileName>
+            <LanguageCode>uk-ua</LanguageCode>
+            <Language>Ukrainian (Ukraine)</Language>
+            <Architecture>x64</Architecture>
+            <Size>3917686399</Size>
+            <Sha1>bfc2015c5b40b52fffe8d117223e2f6a146cc64e</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/26a80973-49ac-4fde-9f86-fbb072abfb84/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_uk-ua.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_zh-cn.esd</FileName>
+            <LanguageCode>zh-cn</LanguageCode>
+            <Language>Chinese (Simplified, China)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4185785021</Size>
+            <Sha1>b4c440e96bd81efc6245d5fcc4682440d738e51a</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/04dcfb20-5583-43e7-8be1-30501b0a1c6e/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_zh-cn.esd</FilePath>
+          </File>
+          <File>
+            <FileName>19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_zh-tw.esd</FileName>
+            <LanguageCode>zh-tw</LanguageCode>
+            <Language>Chinese (Traditional, Taiwan)</Language>
+            <Architecture>x64</Architecture>
+            <Size>4125456976</Size>
+            <Sha1>774822a2d313b1c201eca813fdef987dd9c354e9</Sha1>
+            <FilePath>http://dl.delivery.mp.microsoft.com/filestreamingservice/files/e626eb96-8ce0-42ab-9fa9-65ae5d822e5c/19045.3803.231204-0204.22h2_release_svc_refresh_CLIENTCONSUMER_RET_x64FRE_zh-tw.esd</FilePath>
+          </File>
+        </Files>
+      </PublishedMedia>
+    </Catalog>
+  </Catalogs>
+</MCT>
