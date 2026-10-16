@@ -1,12 +1,12 @@
 ﻿@{
     # ----- Identity -----
     RootModule        = 'VM-Pilot.psm1'
-    ModuleVersion     = '0.7.1'
+    ModuleVersion     = '0.8.0'
     GUID              = '5a7b4c3d-9e1f-4a2b-8c5d-1e2f3a4b5c6d'
     Author            = 'Mark Orr'
     CompanyName       = 'Mark Orr'
     Copyright         = '(c) Mark Orr. All rights reserved.'
-    Description       = 'WPF GUI for spinning up disposable Hyper-V VMs and collecting AutoPilot hardware hashes. Downloads Windows 11 install media (25H2 or 24H2) straight from Microsoft via the OSD module and builds the parent VHDX for you. Offline mode writes a CSV; Online mode drops a single C:\import.bat that installs Get-WindowsAutopilotImportGUICommunity for in-VM Intune import (AutoPilot v1 and v2).'
+    Description       = 'WPF GUI for spinning up disposable Hyper-V VMs and collecting AutoPilot hardware hashes. Downloads Windows 11 install media (26H2, 25H2 or 24H2) straight from Microsoft, resolved from Microsoft''s own media catalog, and builds the parent VHDX for you. Offline mode writes a CSV; Online mode drops a single C:\import.bat that installs Get-WindowsAutopilotImportGUICommunity for in-VM Intune import (AutoPilot v1 and v2).'
 
     # ----- Compatibility -----
     PowerShellVersion = '7.0'
@@ -19,11 +19,10 @@
     AliasesToExport   = @()
 
     # ----- Required modules -----
-    # HyperV.VMFactory is auto-installed by the GUI on first run if missing,
-    # and OSD is auto-installed by Get-Win11VHDX.ps1 the first time it has to
-    # download install media. Both are intentionally NOT listed as
-    # RequiredModules -- that would force the dependency at Import-Module time
-    # even for users who never run a VM or who supply their own ISO.
+    # None. VM creation uses the in-box Hyper-V cmdlets (ported from
+    # HyperV.VMFactory) and install media resolves from Microsoft's catalog
+    # (VMPilotMediaCatalog.ps1). The only runtime install left is
+    # AutopilotCleanup, and only for the optional tenant-record cleanup.
 
     # ----- Files shipped with the module -----
     FileList = @(
@@ -31,6 +30,10 @@
         'VMPilot.GUI.ps1',
         'VMPilotCollect.ps1',
         'Get-Win11VHDX.ps1',
+        'VMPilotMediaCatalog.ps1',
+        'catalogs\26100.4349.250607-1500.xml',
+        'catalogs\26200.9457.260913-0221.xml',
+        'catalogs\26300.9711.261011-1601.xml',
         'Invoke-VMPilotCloudCleanup.ps1',
         'Reset-VMPilot.ps1',
         'VMPilot.bat',
@@ -41,10 +44,45 @@
     # ----- PSGallery metadata -----
     PrivateData = @{
         PSData = @{
-            Tags         = @('Hyper-V','AutoPilot','Intune','WPF','VM','Enrollment','HWID','Windows11','OSD','OSDCloud','VHDX','DevicePreparation')
+            Tags         = @('Hyper-V','AutoPilot','Intune','WPF','VM','Enrollment','HWID','Windows11','VHDX','DevicePreparation')
             LicenseUri   = 'https://github.com/markorr321/VM-Pilot/blob/main/LICENSE'
             ProjectUri   = 'https://github.com/markorr321/VM-Pilot'
             ReleaseNotes = @'
+0.8.0
+- The OSD module is no longer used or installed. Media now resolves straight
+  from Microsoft's own catalog (products.xml, the one the Media Creation Tool
+  reads): VMPilotMediaCatalog.ps1 fetches the current products.cab from
+  Microsoft's Update Metadata Service, verifies it against the size and SHA256
+  the service publishes, and caches it under C:\Tools\WinVHDX\catalogs. That
+  service only returns the current release, so trimmed per-release snapshots
+  ship under catalogs\ and keep older releases resolvable, including offline.
+  The approach follows David Segura's OSDCloud, on his recommendation.
+- Windows 11 26H2 (build 26300) is supported. WIN RELEASE offers 26H2, 25H2
+  (still the default) and 24H2, each with its own parent VHDX.
+- 24H2 downloads are now hash-verified. Its catalog publishes SHA1 rather than
+  SHA256 (OSD only exposed SHA256, so 24H2 used to go unverified); the builder
+  uses the strongest hash available.
+- Downloads and cached media are also checked against the catalog's size, so
+  a truncated file is caught before the hash pass.
+- The edition is picked by EditionId (Professional / Core) rather than by the
+  image's display name.
+- No more NuGet-provider bootstrap or PSGallery install on the media path.
+- The HyperV.VMFactory module is no longer installed. Its VM-creation code
+  (Gen 2, differencing disk, disk-first boot, vTPM, nested virtualization,
+  guest services, 1920x1080) is ported into VM-Pilot under its MIT license,
+  credited to Sascha Stumpler in LICENSE. The VM comes out configured the
+  same as before.
+- A VM creation that fails partway now removes the half-built VM and its
+  disk, so retrying with the same name works.
+- Fix the SETUP wizard staying open after a successful build with CLOSE not
+  responding. The build thread's auto-close ran off the UI thread (PowerShell
+  7 runs a scriptblock delegate on the runspace that created it), so it
+  failed, and the dialog's close handler then stopped that runspace
+  synchronously. Auto-close now runs from a UI-thread timer, and closing the
+  wizard never blocks on the build runspace.
+- The wizard's step 3 no longer claims every download is checked against
+  SHA256 (24H2 is SHA1).
+
 0.7.1
 - Fix "Build failed: The handle is invalid." on hosts where the BITS service
   is broken or disabled. Start-BitsTransfer now runs inside the try block, so

@@ -20,8 +20,8 @@ it + reboot if not). Then a single button-click in the host GUI:
 
 1. **Builds** a Windows 11 **25H2** parent VHDX (one-time, cached) via
    the bundled `Get-Win11VHDX.ps1` so you don't supply or maintain a template.
-2. **Creates** a differencing-disk child VM in Hyper-V via the
-   `HyperV.VMFactory` PowerShell module — Gen 2, Secure Boot, vTPM, Default Switch.
+2. **Creates** a differencing-disk child VM in Hyper-V — Gen 2, Secure Boot,
+   vTPM, Default Switch — using the built-in Hyper-V cmdlets (no extra module).
 3. **Injects** mode-specific payload into the child VHDX *before* first boot.
 4. **Boots** the VM and opens vmconnect.
 
@@ -91,7 +91,9 @@ from WMI only, so neither needs network access inside the VM.
 | `VM-Pilot.psm1`               | Module entry. Exposes the `Start-VMPilot` cmdlet. |
 | `VMPilot.GUI.ps1`             | The host WPF GUI. Dark theme, segmented controls, status + progress + completion. Every window (main, prompts, VM Cleanup, ISO wizard) is built from one shared ResourceDictionary — see [Theme](#theme). |
 | `VMPilot.bat`                 | Thin launcher for double-click use. Auto-elevates and starts the GUI hidden. |
-| `Get-Win11VHDX.ps1`           | Builder. Downloads Windows 11 media from Microsoft (via the [OSD](https://github.com/OSDeploy/OSD) module's Feature Update catalog), SHA256-verifies it, and DISM-applies it to a GPT/UEFI VHDX. Accepts `-IsoPath` / `-PickIso` to use your own media instead. Auto-names the VHDX after the release detected inside the image when `-OutVhdx` isn't pinned, and refuses to overwrite a parent any VM still depends on. |
+| `Get-Win11VHDX.ps1`           | Builder. Downloads Windows 11 media from Microsoft (resolved from Microsoft's own media catalog), hash-verifies it, and DISM-applies it to a GPT/UEFI VHDX. Accepts `-IsoPath` / `-PickIso` to use your own media instead. Auto-names the VHDX after the release detected inside the image when `-OutVhdx` isn't pinned, and refuses to overwrite a parent any VM still depends on. |
+| `VMPilotMediaCatalog.ps1`     | Media resolver, dot-sourced by the builder. Fetches Microsoft's current `products.xml` catalog from the Update Metadata Service (size + SHA256 verified), caches it under `C:\Tools\WinVHDX\catalogs`, and looks up the ESD for a release / channel / language. See [Media catalog](#media-catalog). |
+| `catalogs\`                   | Trimmed snapshots of Microsoft's catalog, one per release (`<build>.<ubr>.<stamp>.xml`), so releases Microsoft's service no longer returns still resolve. |
 | `VMPilotCollect.ps1`          | Offline: runs inside the VM at specialize. Writes the v1 hash CSV (optional Group Tag column) or, with `-Identifier`, the v2 `Manufacturer,Model,Serial` CSV. |
 | `Invoke-VMPilotCloudCleanup.ps1` | Runner behind the VM Cleanup dialog's **Also remove tenant records** option. Hands the VMs' BIOS serials to the `AutopilotCleanup` module's `Invoke-AutopilotCleanup` in a PowerShell 7 window — see [Removing tenant records](#removing-tenant-records-cleanup-vms). `-Preview` resolves and reports without deleting. |
 | `Reset-VMPilot.ps1`           | Standalone cleanup utility. Wipes test VMs, parent VHDX, and any cached community script for a clean re-run. |
@@ -105,21 +107,14 @@ from WMI only, so neither needs network access inside the VM.
 - **PowerShell 7+** (`pwsh.exe`) preferred; **Windows PowerShell 5.1**
   (`powershell.exe`) also supported. See the [PowerShell 5.1 vs 7](#powershell-51-vs-7)
   note below.
-- **`HyperV.VMFactory`** PowerShell module — auto-installed from PSGallery on
-  first run (`Install-Module -Scope CurrentUser`).
-- **[`OSD`](https://github.com/OSDeploy/OSD)** PowerShell module by **David
-  Segura** (the module behind **OSDCloud**) — auto-installed from PSGallery the
-  first time media is downloaded (`Install-Module -Scope CurrentUser`). Supplies
-  Microsoft's Feature Update catalog, which is how VM-Pilot resolves an official
-  download URL + SHA256 without scraping anything. GPL-3.0.
 - **Parent VHDX** — built automatically on first use, one per Windows release.
   When no cached `C:\VMs\Win11-<release>.vhdx` exists for the release selected
   under **WIN RELEASE**, the GUI opens the **Get Windows 11 Install Media**
   wizard:
   - Click **DOWNLOAD & BUILD**. VM-Pilot resolves the official media for that
-    release from Microsoft's Feature Update catalog, downloads it from
+    release from Microsoft's media catalog, downloads it from
     `dl.delivery.mp.microsoft.com` (~4–6 GB, live percentage), verifies it
-    against Microsoft's published SHA256 where one is available (see
+    against Microsoft's published size and hash (see
     [Release support](#release-support)), and DISM-applies it to
     `C:\VMs\Win11-<release>.vhdx`.
   - Already have media? **USE EXISTING ISO** opens a file picker and skips
@@ -128,8 +123,8 @@ from WMI only, so neither needs network access inside the VM.
   - Once the wizard finishes, the pending VM build continues automatically.
   You can also open this wizard any time with the green **SETUP** button to
   pre-build a parent VHDX. Each release's VHDX is built once and reused, and
-  25H2 and 24H2 parents coexist — switching **WIN RELEASE** never rebuilds
-  the other.
+  26H2, 25H2 and 24H2 parents coexist — switching **WIN RELEASE** never
+  rebuilds another.
 - **Internet** — once at first build to download the Windows 11 media,
   and from inside the VM during Online enrollment so it can
   reach Microsoft Graph.
@@ -143,14 +138,14 @@ from WMI only, so neither needs network access inside the VM.
 VM-Pilot is MIT-licensed code that **does not include or redistribute any
 Microsoft software**. The install media is fetched on your machine, over your
 connection, directly from Microsoft's own delivery CDN
-(`dl.delivery.mp.microsoft.com`) — the URL comes from Microsoft's Feature
-Update catalog, surfaced by David Segura's [OSD](https://github.com/OSDeploy/OSD)
-module (GPL-3.0), which VM-Pilot installs from PSGallery at runtime rather than
-bundling. `Get-Win11VHDX.ps1` then DISM-applies that image to a local VHDX.
-Microsoft sees you as the downloader, not VM-Pilot or this repo. Nothing is
-mirrored, re-hosted, or bundled. (On download integrity, see
-[Release support](#release-support) — the CDN is HTTP-only, so the SHA256 check
-is what makes 25H2 the safer default.)
+(`dl.delivery.mp.microsoft.com`) — the URL comes from Microsoft's own media
+catalog (`products.xml`, the one the Media Creation Tool reads).
+`Get-Win11VHDX.ps1` then DISM-applies that image to a local VHDX. Microsoft
+sees you as the downloader, not VM-Pilot or this repo. No media is mirrored,
+re-hosted, or bundled; the only Microsoft data shipped is the catalog metadata
+under `catalogs\` (file names, sizes, hashes, URLs). (On download integrity,
+see [Release support](#release-support) — the CDN is HTTP-only, so the catalog
+hash check is what protects the download.)
 
 You are responsible for ensuring your Windows licensing covers the VMs you
 create. For short-lived test/eval VMs that exist only long enough to grab a
@@ -262,6 +257,7 @@ From the CLI the same paths are:
 
 ```powershell
 .\Get-Win11VHDX.ps1                          # download 25H2 + build
+.\Get-Win11VHDX.ps1 -Release 26H2            # download 26H2 + build
 .\Get-Win11VHDX.ps1 -Release 24H2            # download 24H2 + build
 .\Get-Win11VHDX.ps1 -PickIso                 # file picker, then build
 .\Get-Win11VHDX.ps1 -IsoPath D:\Win11.iso    # explicit media, then build
@@ -272,25 +268,44 @@ select which catalog entry to download.
 
 ### Release support
 
-| Release | Build | Catalog SHA256 | Parent VHDX |
-| ------- | ----- | -------------- | ----------- |
-| 25H2 *(default)* | 26200 | ✅ published — download is hash-verified | `C:\VMs\Win11-25H2.vhdx` |
-| 24H2 | 26100 | ❌ not published — download **cannot** be hash-verified | `C:\VMs\Win11-24H2.vhdx` |
+| Release | Build | Catalog hash | Parent VHDX |
+| ------- | ----- | ------------ | ----------- |
+| 26H2 | 26300 | SHA256 | `C:\VMs\Win11-26H2.vhdx` |
+| 25H2 *(default)* | 26200 | SHA256 | `C:\VMs\Win11-25H2.vhdx` |
+| 24H2 | 26100 | SHA1 only | `C:\VMs\Win11-24H2.vhdx` |
 
-Microsoft's Feature Update catalog currently carries a SHA256 for 25H2 but not
-for 24H2. When no hash is available the builder says so explicitly rather than
-letting silence imply a passed check.
+Every download is checked against the size and hash in Microsoft's catalog
+before the apply starts. Microsoft publishes SHA256 from 25H2 on; the 24H2
+catalog carries only SHA1, which the builder uses instead.
 
-**This is worth understanding before picking 24H2.** The catalog hands out
-`http://dl.delivery.mp.microsoft.com/...` URLs — plain HTTP, and that host does
-not answer on HTTPS, so the URL cannot simply be upgraded. For 25H2 that's
-fine: the SHA256 is fetched over HTTPS from the catalog and checked against the
-downloaded bytes, so a tampered transfer is caught. For **24H2 there is no such
-check** — the builder verifies only that the byte count matches what the server
-promised, which catches a truncated download but nothing malicious.
+The catalog hands out `http://dl.delivery.mp.microsoft.com/...` URLs — plain
+HTTP, and that host does not answer on HTTPS, so the URL cannot simply be
+upgraded. The hash is what protects the transfer. SHA1 is weaker than SHA256,
+but forging a 4 GB file to match a given SHA1 is not a practical attack; if
+that still matters to you, prefer 25H2 or 26H2, or supply your own 24H2 media
+via **USE EXISTING ISO** / `-IsoPath`.
 
-If that matters to you, prefer 25H2, or supply your own 24H2 media via
-**USE EXISTING ISO** / `-IsoPath`.
+### Media catalog
+
+Media resolves from Microsoft's `products.xml` — the catalog the Media
+Creation Tool reads, listing every Windows 11 ESD by language, edition family
+and architecture, with size, hash and download URL. No third-party module is
+involved.
+
+- **Live refresh.** Each download first asks Microsoft's Update Metadata
+  Service (`fe3.delivery.mp.microsoft.com`) for the current `products.cab`,
+  checks it against the size and SHA256 the service published, and saves the
+  extracted XML to `C:\Tools\WinVHDX\catalogs\<build>.<ubr>.<stamp>.xml`. If
+  Microsoft can't be reached the build warns and carries on with the catalogs
+  already on disk.
+- **Snapshots.** The service only ever returns the *current* release, so the
+  module ships a trimmed snapshot per release under `catalogs\`. For each
+  release the newest build on disk (bundled or cached) wins.
+- **Edition.** The ESD holds several editions; the builder picks the image by
+  `EditionId` (`Professional` for Pro, `Core` for Home) rather than by display
+  name.
+
+The approach follows David Segura's OSDCloud — see [Credits](#credits).
 
 If a parent VHDX already exists, SETUP warns before doing anything and names
 any VMs that depend on it (which must be removed via **CLEANUP VMs** before a
@@ -303,9 +318,9 @@ so the ~4-6 GB download is normally a one-time cost per release. The cache is
 keyed on **the exact filename Microsoft's catalog hands back** for that
 release, not on the release name:
 
-- **Cache hit** — the file is there and (for 25H2) still matches the catalog's
-  SHA256: *"Reusing cached media"*, and the build goes straight to the apply.
-- **Cache hit, bad hash** — the cached file fails its SHA256 check. It's
+- **Cache hit** — the file is there and still matches the catalog's size and
+  hash: *"Reusing cached media"*, and the build goes straight to the apply.
+- **Cache hit, bad size or hash** — the cached file fails its check. It's
   deleted and re-downloaded rather than handed to DISM as a corrupt image.
 - **Cache miss** — **Microsoft published a newer build of the same release.**
   The catalog now names a different `.esd` (for example `26200.8653` →
@@ -518,18 +533,19 @@ from its publisher.
   of `Get-WindowsAutopilotInfo`, itself forked from the original by **Michael
   Niehaus**: https://github.com/andrew-s-taylor/WindowsAutopilotInfo
   (**GPL-3.0**)
-- **VM provisioning** — [`HyperV.VMFactory`](https://github.com/SasStu/HyperV.VMFactory)
-  by **Sascha Stumpler** — creates the Gen-2 / Secure Boot / vTPM VM that
-  VM-Pilot boots from the parent VHDX. (**MIT**)
+- **VM provisioning** — ported from [`HyperV.VMFactory`](https://github.com/SasStu/HyperV.VMFactory)
+  by **Sascha Stumpler** — the Gen-2 / Secure Boot / vTPM VM that VM-Pilot
+  boots from the parent VHDX. Included in VM-Pilot under its **MIT** license
+  (notice in [LICENSE](LICENSE)); earlier versions installed the module.
 - **Tenant record cleanup (Intune / Autopilot / Entra ID)** — `AutopilotCleanup`
   by Mark Orr: https://github.com/markorr321/Autopilot-Cleanup (**MIT**)
-- **Windows media catalog + download URLs** — [`OSD`](https://github.com/OSDeploy/OSD)
-  by **David Segura** ([@OSDeploy](https://github.com/OSDeploy)) — the module
-  behind **OSDCloud**. VM-Pilot's entire "get Windows media" story is his work:
-  `Get-FeatureUpdate` resolves the official Microsoft download URL, filename and
-  SHA256 for a given release/channel/language, which is what let VM-Pilot drop
-  its old page-scraping resolver. Licensed **GPL-3.0**; installed from
-  PowerShell Gallery at runtime, never bundled or redistributed here.
+- **Windows media catalog approach** — **David Segura**
+  ([@OSDeploy](https://github.com/OSDeploy)), author of **OSDCloud**. VM-Pilot
+  0.7.x resolved media through his [`OSD`](https://github.com/OSDeploy/OSD)
+  module; the current resolver follows his OSDCloud design (Microsoft's
+  `products.xml`, refreshed from the Update Metadata Service, plus per-build
+  snapshots) and was built on his recommendation. No OSD code is included; the
+  24H2/25H2 snapshots come from his catalog collection.
   Please star and support the project: https://github.com/OSDeploy/OSD
 - **Original CLI workflow that this replaced** —
   https://github.com/markorr321/HyperPilot-Offline-HWID-Collection-Workflow

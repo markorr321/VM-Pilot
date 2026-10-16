@@ -944,9 +944,12 @@ $xaml = @"
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="6"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <RadioButton Grid.Column="0" x:Name="Rel25H2" GroupName="Release" Content="25H2" IsChecked="True" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="2" x:Name="Rel24H2" GroupName="Release" Content="24H2" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="0" x:Name="Rel26H2" GroupName="Release" Content="26H2" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="2" x:Name="Rel25H2" GroupName="Release" Content="25H2" IsChecked="True" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="4" x:Name="Rel24H2" GroupName="Release" Content="24H2" Style="{StaticResource Segment}"/>
         </Grid>
         <!-- Same column layout as the segments above, so the indicator can sit
              directly under whichever release is selected. Update-ReleaseStatus
@@ -958,8 +961,10 @@ $xaml = @"
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="6"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
-          <StackPanel x:Name="ReleaseStatusPanel" Grid.Column="0" Orientation="Horizontal"
+          <StackPanel x:Name="ReleaseStatusPanel" Grid.Column="2" Orientation="Horizontal"
                       HorizontalAlignment="Center">
             <Ellipse x:Name="ReleaseDot" Width="10" Height="10" VerticalAlignment="Center"/>
             <TextBlock x:Name="ReleaseStatus" FontSize="11" Margin="6,0,0,0"
@@ -1164,6 +1169,7 @@ $CleanupButton    = $window.FindName('CleanupButton')
 $IntuneButton     = $window.FindName('IntuneButton')
 $IsoWizardButton  = $window.FindName('IsoWizardButton')
 $ExitButton       = $window.FindName('ExitButton')
+$Rel26H2          = $window.FindName('Rel26H2')
 $Rel25H2          = $window.FindName('Rel25H2')
 $Rel24H2          = $window.FindName('Rel24H2')
 $ReleaseStatus      = $window.FindName('ReleaseStatus')
@@ -1258,7 +1264,9 @@ function Get-CheckedRadio {
 
 # String-valued sibling of Get-CheckedRadio, for the WIN RELEASE segments —
 # '25H2'/'24H2' aren't integers, so they can't go through the [int[]] version.
-$script:SupportedReleases = @('25H2','24H2')
+# Order matches the segments left to right. Keep in step with
+# $VMPilotReleaseBuilds in VMPilotMediaCatalog.ps1.
+$script:SupportedReleases = @('26H2','25H2','24H2')
 function Get-SelectedRelease {
     foreach ($r in $script:SupportedReleases) {
         $rb = $window.FindName("Rel$r")
@@ -1277,11 +1285,10 @@ function Update-ReleaseStatus {
     $vhdx = "C:\VMs\Win11-$rel.vhdx"
     $IsoWizardButton.Content = "SETUP $rel"
 
-    # Park the indicator under the selected segment. Column 0 is the first
-    # release, column 2 the second (column 1 is the 6px gutter), matching the
-    # segment grid above.
+    # Park the indicator under the selected segment. Release N sits in column
+    # 2N (the odd columns are the 6px gutters), matching the segment grid above.
     $idx = [array]::IndexOf($script:SupportedReleases, $rel)
-    [System.Windows.Controls.Grid]::SetColumn($ReleaseStatusPanel, $(if ($idx -le 0) { 0 } else { 2 }))
+    [System.Windows.Controls.Grid]::SetColumn($ReleaseStatusPanel, 2 * [Math]::Max($idx, 0))
     if (Test-Path $vhdx -PathType Leaf) {
         $ReleaseDot.Fill    = '#3FB950'
         $ReleaseStatus.Text = 'Ready'
@@ -1300,7 +1307,7 @@ function Update-ReleaseStatus {
 
 # "Get Windows 11 Install Media" wizard. The primary path is fully automatic:
 # the builder resolves the selected release's media from Microsoft's Feature Update
-# catalog (via the OSD module), downloads it, verifies its SHA256 and applies
+# catalog (products.xml), downloads it, verifies its hash and applies
 # it. USE EXISTING ISO is the escape hatch for anyone who already has media, or
 # whose network blocks the download — it feeds the file straight to the builder
 # via -IsoPath. Either way the builder auto-detects the release and names the
@@ -1310,11 +1317,12 @@ function Update-ReleaseStatus {
 $script:WizRunspace  = $null
 $script:WizPSInst    = $null
 $script:WizApplyTimer = $null
+$script:WizCloseTimer = $null
 function Show-Win11IsoWizard {
     # Defaults to whatever WIN RELEASE is selected in the main window, so the
     # SETUP button and the auto-triggered path always build the same release
     # the user is about to deploy.
-    param([ValidateSet('25H2','24H2')][string]$Release = (Get-SelectedRelease))
+    param([ValidateSet('26H2','25H2','24H2')][string]$Release = (Get-SelectedRelease))
 
     $targetVhdx = "C:\VMs\Win11-$Release.vhdx"
 
@@ -1346,8 +1354,8 @@ function Show-Win11IsoWizard {
     <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,18">
       <StackPanel>
         <TextBlock Style="{StaticResource StepText}" Text="1.  Click DOWNLOAD &amp; BUILD below."/>
-        <TextBlock Style="{StaticResource StepText}" Text="2.  VM-Pilot resolves the official $Release media from Microsoft's Feature Update catalog (via the OSD module) and downloads it - roughly 4-6 GB, so allow 10-30 minutes on a typical connection."/>
-        <TextBlock Style="{StaticResource StepText}" Text="3.  The download is checked against Microsoft's published SHA256, then applied to $targetVhdx with a live percentage."/>
+        <TextBlock Style="{StaticResource StepText}" Text="2.  VM-Pilot resolves the official $Release media from Microsoft's own media catalog and downloads it - roughly 4-6 GB, so allow 10-30 minutes on a typical connection."/>
+        <TextBlock Style="{StaticResource StepText}" Text="3.  The download is checked against Microsoft's published size and hash, then applied to $targetVhdx with a live percentage."/>
         <TextBlock Style="{StaticResource StepText}" Margin="0" Text="Already have a Windows 11 $Release ISO? Click USE EXISTING ISO instead and pick the file - that skips the download entirely."/>
       </StackPanel>
     </Border>
@@ -1439,7 +1447,34 @@ function Show-Win11IsoWizard {
         $wizStatus.Text = if ($IsoPath) { 'Starting build…' } else { 'Preparing download…' }
         $wizBar.Visibility = 'Visible'; $wizBar.IsIndeterminate = $true
 
-        $wizState = [hashtable]::Synchronized(@{ Applying = $false })
+        $wizState = [hashtable]::Synchronized(@{ Applying = $false; Succeeded = $false })
+
+        # Auto-close after a successful build, driven from THIS (UI) thread.
+        # The runspace can't close the dialog itself: in PowerShell 7 a
+        # scriptblock delegate runs back on the runspace that created it, so
+        # Dispatcher.BeginInvoke({ $Window.Close() }) from the build ended up
+        # calling Close() off the UI thread ("The calling thread cannot access
+        # this object...") and left the finished wizard stuck open. The build
+        # just raises Succeeded; this timer sees it and closes after a pause
+        # long enough to read the success message.
+        # GetNewClosure: this function returns long before the timer fires, so
+        # the handler has to carry its own copies of these locals. It only
+        # copies THIS scope's variables, hence the local alias for $dlg.
+        if ($script:WizCloseTimer) { $script:WizCloseTimer.Stop() }   # from a failed earlier attempt
+        $wizDlg     = $dlg
+        $closeTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $closeTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+        $closeClock = [System.Diagnostics.Stopwatch]::new()
+        $closeTimer.Add_Tick({
+            if (-not $wizState.Succeeded) { return }
+            if (-not $closeClock.IsRunning) { $closeClock.Start(); return }
+            if ($closeClock.ElapsedMilliseconds -ge 2200) {
+                $closeTimer.Stop()
+                $wizDlg.Close()
+            }
+        }.GetNewClosure())
+        $script:WizCloseTimer = $closeTimer
+        $closeTimer.Start()
 
         $shared = @{
             Window        = $dlg
@@ -1494,15 +1529,6 @@ function Show-Win11IsoWizard {
                         $BuildBtn.IsEnabled  = $true
                     }
                 }) }
-            function WClose {
-                # Success: let the user read the message, then auto-close so they
-                # return to the GUI to build their first VM. BeginInvoke (async)
-                # so this runspace thread does NOT block on the UI thread while
-                # the dialog's Closing handler disposes this very runspace — a
-                # synchronous Invoke here would deadlock.
-                Start-Sleep -Milliseconds 2200
-                $Window.Dispatcher.BeginInvoke([Action]{ $Window.Close() }) | Out-Null
-            }
 
             $script:builtPath = $null
             try {
@@ -1510,7 +1536,7 @@ function Show-Win11IsoWizard {
                 # the VHDX C:\VMs\Win11-<release>.vhdx.
                 #
                 # -IsoPath only when the user picked their own media on the UI
-                # thread; omitting it puts the builder on its OSD download path.
+                # thread; omitting it puts the builder on its download path.
                 #
                 # *>&1 (NOT 2>&1): the builder reports every phase via
                 # Write-Host, which lands on the information stream. Inside a
@@ -1526,7 +1552,7 @@ function Show-Win11IsoWizard {
 
                 & $BuilderScript @builderArgs *>&1 | ForEach-Object {
                     $line = "$_"
-                    if     ($line -match 'Installing OSD module')              { WSet 'Installing OSD module…'; WBar -1 }
+                    if     ($line -match '^Updating media catalog')            { WSet 'Checking Microsoft for the latest media catalog…'; WBar -1 }
                     elseif ($line -match "^Resolving Windows 11")              { WSet 'Resolving media from Microsoft…'; WBar -1 }
                     elseif ($line -match '^Catalog match: (.+)$')              { WSet "Found: $($Matches[1].Trim())" }
                     elseif ($line -match 'Verifying cached media')             { WSet 'Verifying cached media…'; WBar -1 }
@@ -1541,9 +1567,9 @@ function Show-Win11IsoWizard {
                                                                                  WSet "Downloading… $($Matches[1]) MB (total size not reported yet)" }
                     elseif ($line -match '^Download progress: (\d+)')          { $pct = [int]$Matches[1]; WBar $pct; WSet "Downloading… $pct%" }
                     elseif ($line -match '^Download size verified')            { WSet 'Download complete.' }
-                    elseif ($line -match 'Verifying SHA256')                   { WSet 'Verifying download (SHA256)…'; WBar -1 }
-                    elseif ($line -match 'SHA256 verified')                    { WSet 'Download verified.' }
-                    elseif ($line -match 'no SHA256 for this release')         { WSet 'Downloaded (no catalog hash to verify against).'; WBar -1 }
+                    elseif ($line -match '^Verifying (SHA256|SHA1)')           { WSet "Verifying download ($($Matches[1]))…"; WBar -1 }
+                    elseif ($line -match '^(SHA256|SHA1) verified')            { WSet 'Download verified.' }
+                    elseif ($line -match 'published no hash for this media')   { WSet 'Downloaded (no catalog hash to verify against).'; WBar -1 }
                     elseif ($line -match 'Using supplied ISO')                 { WSet 'Using supplied ISO…'; WBar -1 }
                     elseif ($line -match 'Using downloaded image directly')    { WSet 'Reading downloaded image…'; WBar -1 }
                     elseif ($line -match 'Mounting ISO')                       { WSet 'Mounting ISO…'; WBar -1 }
@@ -1564,7 +1590,8 @@ function Show-Win11IsoWizard {
                 } else {
                     WDone $true 'Build your first VM!'
                 }
-                WClose
+                # The UI-thread close timer takes it from here.
+                $WizState.Succeeded = $true
             } catch {
                 WDone $false "Build failed: $($_.Exception.Message)"
             }
@@ -1594,8 +1621,19 @@ function Show-Win11IsoWizard {
 
     $btnClose.Add_Click({ $dlg.Close() })
     $dlg.Add_Closing({
-        if ($script:WizPSInst)   { try { $script:WizPSInst.Stop() | Out-Null; $script:WizPSInst.Dispose() } catch { } }
-        if ($script:WizRunspace) { try { $script:WizRunspace.Close(); $script:WizRunspace.Dispose() } catch { } }
+        if ($script:WizCloseTimer) { $script:WizCloseTimer.Stop(); $script:WizCloseTimer = $null }
+        $psInst = $script:WizPSInst; $wizRs = $script:WizRunspace
+        if ($psInst -and $psInst.InvocationStateInfo.State -eq 'Running') {
+            # Closed mid-build (title-bar X). A synchronous Stop() here can
+            # deadlock: the build may be blocked in Dispatcher.Invoke waiting
+            # for this very thread. Stop asynchronously and dispose once the
+            # pipeline has actually stopped.
+            try { [void]$psInst.BeginStop({ try { $psInst.Dispose(); $wizRs.Dispose() } catch { } }.GetNewClosure(), $null) } catch { }
+        } else {
+            # Finished (or never started): nothing is running, so dispose now.
+            if ($psInst) { try { $psInst.Dispose() } catch { } }
+            if ($wizRs)  { try { $wizRs.Dispose() } catch { } }
+        }
         $script:WizPSInst = $null; $script:WizRunspace = $null
     })
 
@@ -1811,35 +1849,43 @@ function Start-Workflow {
                 return
             }
 
-            if (-not (Get-Module -ListAvailable -Name HyperV.VMFactory)) {
-                Set-Status 'Installing HyperV.VMFactory module…'
-                if (-not (Get-PackageProvider -Name NuGet -ErrorAction SilentlyContinue)) {
-                    Install-PackageProvider -Name NuGet -Force -Scope CurrentUser | Out-Null
-                }
-                Install-Module -Name HyperV.VMFactory -Scope CurrentUser -Force -ErrorAction Stop
-            }
-            Import-Module HyperV.VMFactory -ErrorAction Stop
-
-            New-HyperVVM -VMName $VMName `
-                         -Path $VMPath `
-                         -VMSwitch $sw.Name `
-                         -VMGeneration 2 `
-                         -VMProcessorCount $CpuCount `
-                         -VMMemoryStartupBytes ([int64]$RamGB * 1GB) `
-                         -ParentDisk $BootSource `
-                         -ErrorAction Stop | Out-Null
-
-            # Force the VM to boot from the hard disk first (not network).
-            # New-HyperVVM doesn't always set this, and a Gen 2 VM with
-            # Network as the first boot device will hang on "Start PXE
-            # over IPv4" until the PXE attempt times out.
+            # Gen 2 / Secure Boot / vTPM VM on a differencing disk over the
+            # parent VHDX. Ported from HyperV.VMFactory's New-HyperVVM local
+            # path (Sascha Stumpler, MIT -- see LICENSE) with the defaults
+            # VM-Pilot always used, so no module has to be installed.
+            $vmDiskDir = Join-Path $VMPath "$VMName\Virtual Hard Disks"
+            $vmOSDisk  = Join-Path $vmDiskDir "${VMName}_C.vhdx"
+            $vm = $null
+            $diskCreated = $false
             try {
-                $vmHd = Get-VMHardDiskDrive -VMName $VMName | Select-Object -First 1
-                if ($vmHd) {
-                    Set-VMFirmware -VMName $VMName -FirstBootDevice $vmHd -ErrorAction Stop
-                }
+                $vm = New-VM -Name $VMName -Path $VMPath -Generation 2 -NoVHD `
+                             -MemoryStartupBytes ([int64]$RamGB * 1GB) -ErrorAction Stop
+                Connect-VMNetworkAdapter -VMName $VMName -SwitchName $sw.Name -ErrorAction Stop
+
+                New-VHD -Path $vmOSDisk -ParentPath $BootSource -Differencing -ErrorAction Stop | Out-Null
+                $diskCreated = $true
+                Add-VMHardDiskDrive -VMName $VMName -ControllerType SCSI -Path $vmOSDisk -ErrorAction Stop
+                # Disk first: a Gen 2 VM left on Network boot hangs on
+                # "Start PXE over IPv4" until the PXE attempt times out.
+                Set-VMFirmware -VMName $VMName -FirstBootDevice (Get-VMHardDiskDrive -VMName $VMName) -ErrorAction Stop
+
+                Set-VM -VMName $VMName -ProcessorCount $CpuCount -AutomaticCheckpointsEnabled $false `
+                       -AutomaticStartAction Nothing -AutomaticStopAction ShutDown -ErrorAction Stop
+                Set-VMVideo -VMName $VMName -ResolutionType Single -HorizontalResolution 1920 -VerticalResolution 1080 -ErrorAction Stop
+                Enable-VMIntegrationService -VMName $VMName -Name 'Guest Service Interface' -ErrorAction Stop
+                Set-VMProcessor -VMName $VMName -ExposeVirtualizationExtensions $true -ErrorAction Stop
+                # Windows 11 requires a TPM; the local key protector is what
+                # lets Hyper-V enable the vTPM without a Guarded Fabric.
+                Set-VMKeyProtector -VMName $VMName -NewLocalKeyProtector -ErrorAction Stop
+                Enable-VMTPM -VMName $VMName -ErrorAction Stop
             } catch {
-                Set-Status "Warning: couldn't set boot order ($($_.Exception.Message)) — VM may try PXE first"
+                # Don't leave a half-built VM behind: it would block a retry
+                # under the same name and pin the parent VHDX. Only undo what
+                # this run created -- never a pre-existing file at that path.
+                $createError = $_
+                if ($vm) { Remove-VM -VM $vm -Force -ErrorAction SilentlyContinue }
+                if ($diskCreated) { Remove-Item -LiteralPath $vmOSDisk -Force -ErrorAction SilentlyContinue }
+                throw "Creating VM '$VMName' failed: $($createError.Exception.Message)"
             }
 
             # ===== Inject mode-specific payload into the child VHDX =====
@@ -2258,6 +2304,7 @@ function Show-CleanupDialog {
 $CleanupButton.Add_Click({ Show-CleanupDialog; Update-ReleaseStatus })
 
 # Keep the status line and the SETUP label in step with the release segments.
+$Rel26H2.Add_Checked({ Update-ReleaseStatus })
 $Rel25H2.Add_Checked({ Update-ReleaseStatus })
 $Rel24H2.Add_Checked({ Update-ReleaseStatus })
 

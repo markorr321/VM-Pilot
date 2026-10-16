@@ -1,20 +1,17 @@
 ﻿<#
 .SYNOPSIS
-  Downloads Windows 11 install media (25H2 or 24H2) from Microsoft and builds
-  a Gen-2/UEFI VHDX from it.
+  Downloads Windows 11 install media (26H2, 25H2 or 24H2) from Microsoft and
+  builds a Gen-2/UEFI VHDX from it.
 
 .DESCRIPTION
-  With no media parameters the download is fully automatic. The heavy lifting
-  is David Segura's OSD module (github.com/OSDeploy/OSD) -- the module behind
-  OSDCloud -- which supplies Microsoft's Feature Update catalog. Its
-  Get-FeatureUpdate resolves a release/channel/language into a direct download
-  URL on dl.delivery.mp.microsoft.com plus the expected SHA256: the same media
-  Windows Update itself serves. That replaced the old Fido path, which scraped
-  Microsoft's public download page and broke whenever that page IP-blocked the
-  caller (error 715-123130).
-
-  OSD is GPL-3.0 and is installed from PowerShell Gallery at runtime; no part
-  of it is bundled or redistributed with VM-Pilot.
+  With no media parameters the download is fully automatic. Media resolves
+  from Microsoft's own products.xml catalog -- the one the Media Creation Tool
+  reads -- via VMPilotMediaCatalog.ps1: a direct dl.delivery.mp.microsoft.com
+  URL plus the expected size and hash. The current release's catalog is
+  fetched live from Microsoft's Update Metadata Service; older releases
+  resolve from catalog snapshots bundled in catalogs\. No third-party module
+  is involved. (This replaced the OSD module's Get-FeatureUpdate, which in
+  turn replaced the old Fido page-scraping path.)
 
   The catalog serves an .esd. DISM applies an .esd directly, so that path skips
   the ISO mount entirely. A hand-supplied .iso still works via -IsoPath /
@@ -25,8 +22,8 @@
   .\Get-Win11VHDX.ps1
 
 .EXAMPLE
-  # Same, for 24H2 -> C:\VMs\Win11-24H2.vhdx. Both parents can coexist.
-  .\Get-Win11VHDX.ps1 -Release 24H2
+  # Same, for 26H2 -> C:\VMs\Win11-26H2.vhdx. Parents for each release coexist.
+  .\Get-Win11VHDX.ps1 -Release 26H2
 
 .EXAMPLE
   .\Get-Win11VHDX.ps1 -Release 25H2 -Edition Pro -OutVhdx C:\VMs\Win11-25H2.vhdx
@@ -37,23 +34,21 @@
   # picked ISO (e.g. C:\VMs\Win11-25H2.vhdx) unless you pin -OutVhdx:
   .\Get-Win11VHDX.ps1 -PickIso
 
-.LINK
-  https://github.com/OSDeploy/OSD
-
 .NOTES
-  Media resolution and download URLs courtesy of the OSD module by David Segura
-  (@OSDeploy), author of OSDCloud. Go star it: https://github.com/OSDeploy/OSD
+  The catalog approach follows David Segura's (@OSDeploy) OSDCloud, which
+  VM-Pilot previously depended on for media. Go star it:
+  https://github.com/OSDeploy/OSD
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('25H2','24H2')] [string]$Release  = '25H2',
+    [ValidateSet('26H2','25H2','24H2')] [string]$Release = '25H2',
     [ValidateSet('Home','Pro')]  [string]$Edition  = 'Pro',
     # Licensing channel for downloaded media. Retail is the default because it
     # assumes no volume-licensing agreement; pass Volume if you hold one.
     [ValidateSet('Retail','Volume')] [string]$OSActivation = 'Retail',
-    # Media language, in OSD's culture form (en-us, de-de, fr-fr, ...).
-    # Deliberately not ValidateSet'd here -- OSD owns the authoritative list
-    # and validates it, so this can't drift as that list changes.
+    # Media language, in the catalog's culture form (en-us, de-de, fr-fr, ...).
+    # Deliberately not ValidateSet'd here -- Microsoft's catalog owns the
+    # authoritative list, and a miss reports every language it does carry.
     [string]$OSLanguage = 'en-us',
     [int]   $SizeGB   = 64,
     [string]$WorkDir  = 'C:\Tools\WinVHDX',
@@ -70,6 +65,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Catalog lookup + the release -> build map ($VMPilotReleaseBuilds).
+. (Join-Path $PSScriptRoot 'VMPilotMediaCatalog.ps1')
 
 # Captured before anything can reassign $Release (the detect step below does).
 # Distinguishes "caller asked for this release" from "caller took the default",
@@ -129,55 +127,46 @@ if ($IsoPath) {
     $media = $IsoPath
     Write-Host "Using supplied ISO: $media"
 } else {
-    # --- Ensure the OSD module ------------------------------------------
-    # OSD carries Microsoft's Feature Update catalog. Get-FeatureUpdate turns
-    # a release/channel/language into a direct dl.delivery.mp.microsoft.com
-    # URL plus the expected SHA256 -- the same media Windows Update serves.
-    if (-not (Get-Module -ListAvailable -Name OSD)) {
-        Write-Host "Installing OSD module from PowerShell Gallery..."
-        # Install-Module bootstraps the NuGet provider with a Y/N prompt on a
-        # clean host. That prompt has no console to render into when the GUI
-        # runs this in a runspace, so it would hang the build -- install the
-        # provider up front instead.
-        if (-not (Get-PackageProvider -Name NuGet -ErrorAction SilentlyContinue)) {
-            Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force | Out-Null
-        }
-        Install-Module -Name OSD -Scope CurrentUser -Force -AllowClobber
-    }
-    Import-Module OSD -ErrorAction Stop
-    Write-Host "OSD module version: $((Get-Module OSD).Version)"
+    # --- Resolve media from Microsoft's catalog --------------------------
+    # Refresh first so the newest release (and any newer build of it) is
+    # picked up; on failure the bundled/cached snapshots still resolve.
+    $catalogCache = Join-Path $WorkDir 'catalogs'
+    Write-Host "Updating media catalog from Microsoft..."
+    $null = Update-VMPilotMediaCatalog -CacheDir $catalogCache
 
-    # OSD names releases "Windows 11 <ReleaseID> x64".
-    $osName = "Windows 11 $Release x64"
-    Write-Host "Resolving $osName $OSActivation ($OSLanguage) from Microsoft's catalog..."
-    # Get-FeatureUpdate warns and returns nothing rather than throwing when
-    # it can't match or can't reach the catalog, so check the result.
-    $fu = Get-FeatureUpdate -OSName $osName -OSActivation $OSActivation -OSLanguage $OSLanguage
-    if (-not $fu -or -not $fu.Url) {
-        throw "OSD could not resolve install media for '$osName' ($OSActivation, $OSLanguage). Check internet connectivity, or supply your own media with -PickIso."
-    }
+    Write-Host "Resolving Windows 11 $Release $OSActivation ($OSLanguage) from Microsoft's catalog..."
+    $fu = Get-VMPilotMediaEntry -Release $Release -OSActivation $OSActivation -OSLanguage $OSLanguage `
+              -CatalogDir @((Join-Path $PSScriptRoot 'catalogs'), $catalogCache)
     Write-Host "Catalog match: $($fu.Name)"
+
+    # Strongest hash the catalog publishes for this entry: SHA256 from 25H2
+    # on, SHA1 for 24H2. Every entry so far carries one or the other.
+    $hashAlg      = if ($fu.Sha256) { 'SHA256' } elseif ($fu.Sha1) { 'SHA1' } else { $null }
+    $expectedHash = if ($fu.Sha256) { $fu.Sha256 } else { $fu.Sha1 }
 
     $media = Join-Path $WorkDir $fu.FileName
 
-    # Reuse a previous download only when it still matches the catalog hash.
-    # A truncated or superseded file would otherwise surface much later as an
-    # opaque DISM failure.
+    # Reuse a previous download only when it still matches the catalog size
+    # and hash. A truncated or superseded file would otherwise surface much
+    # later as an opaque DISM failure.
     $needDownload = $true
     if (Test-Path $media -PathType Leaf) {
-        if ($fu.SHA256) {
+        if ((Get-Item $media).Length -ne $fu.Size) {
+            Write-Warning "Cached media is not the size Microsoft's catalog lists - re-downloading."
+            Remove-Item $media -Force
+        } elseif ($hashAlg) {
             Write-Host "Verifying cached media..."
-            if ((Get-FileHash -Path $media -Algorithm SHA256).Hash -ieq $fu.SHA256) {
+            if ((Get-FileHash -Path $media -Algorithm $hashAlg).Hash -ieq $expectedHash) {
                 Write-Host "Reusing cached media: $media"
                 $needDownload = $false
             } else {
-                Write-Warning "Cached media failed its SHA256 check - re-downloading."
+                Write-Warning "Cached media failed its $hashAlg check - re-downloading."
                 Remove-Item $media -Force
             }
         } else {
-            # No catalog hash to check against (24H2 entries currently ship
-            # without one), so the cached file is taken on trust. Delete it and
-            # re-run, or use -PickIso, if you suspect it.
+            # No catalog hash to check against, so the size-matched file is
+            # taken on trust. Delete it and re-run, or use -PickIso, if you
+            # suspect it.
             Write-Host "Reusing cached media (unverified - no catalog hash): $media"
             $needDownload = $false
         }
@@ -286,16 +275,16 @@ if ($IsoPath) {
             }
         }
 
-        # Completeness check: did we get every byte the server promised? This
-        # catches a truncated transfer, which is the failure the SHA256 check
-        # below would otherwise catch -- except that not every catalog entry
-        # has a hash (24H2 currently doesn't), so for those this is the only
-        # check there is. It proves nothing about tampering; only the hash does.
-        if ($totalBytes -gt 0) {
+        # Completeness check: did we get every byte the catalog promised? This
+        # catches a truncated transfer cheaply, before the hash pass. It proves
+        # nothing about tampering; only the hash does. The catalog size is
+        # authoritative; the server's figure is the fallback.
+        $expectedBytes = if ($fu.Size -gt 0) { $fu.Size } else { $totalBytes }
+        if ($expectedBytes -gt 0) {
             $onDisk = (Get-Item $media).Length
-            if ($onDisk -ne $totalBytes) {
+            if ($onDisk -ne $expectedBytes) {
                 Remove-Item $media -Force -ErrorAction SilentlyContinue
-                throw "Downloaded media is incomplete: got $onDisk bytes, server reported $totalBytes. The file was deleted - re-run to retry."
+                throw "Downloaded media is incomplete: got $onDisk bytes, expected $expectedBytes. The file was deleted - re-run to retry."
             }
             Write-Host "Download size verified ($onDisk bytes)."
         }
@@ -303,19 +292,18 @@ if ($IsoPath) {
         # Verify against the catalog hash before spending 10 minutes applying
         # a corrupt image. Delete on mismatch so a re-run starts clean rather
         # than "reusing" the bad file.
-        if ($fu.SHA256) {
-            Write-Host "Verifying SHA256..."
-            $actualHash = (Get-FileHash -Path $media -Algorithm SHA256).Hash
-            if ($actualHash -ine $fu.SHA256) {
+        if ($hashAlg) {
+            Write-Host "Verifying $hashAlg..."
+            $actualHash = (Get-FileHash -Path $media -Algorithm $hashAlg).Hash
+            if ($actualHash -ine $expectedHash) {
                 Remove-Item $media -Force -ErrorAction SilentlyContinue
-                throw "Downloaded media failed SHA256 verification (expected $($fu.SHA256), got $actualHash). The file was deleted - re-run to retry."
+                throw "Downloaded media failed $hashAlg verification (expected $expectedHash, got $actualHash). The file was deleted - re-run to retry."
             }
-            Write-Host "SHA256 verified."
+            Write-Host "$hashAlg verified."
         } else {
-            # Not every catalog entry carries a hash (24H2 currently doesn't).
             # Say so plainly rather than letting silence imply a passed check --
-            # the transport was still HTTPS-to-Microsoft either way.
-            Write-Warning "Microsoft's catalog published no SHA256 for this release - skipping hash verification."
+            # the size still matched the catalog either way.
+            Write-Warning "Microsoft's catalog published no hash for this media - skipping hash verification."
         }
     }
 }
@@ -357,14 +345,16 @@ if ([System.IO.Path]::GetExtension($media) -ieq '.iso') {
     $imagePath = $media
 }
 
-# Pick edition index
-$editionName = if ($Edition -eq 'Pro') { 'Windows 11 Pro' } else { 'Windows 11 Home' }
-$imgInfo = Get-WindowsImage -ImagePath $imagePath |
-           Where-Object { $_.ImageName -eq $editionName } |
-           Select-Object -First 1
+# Pick edition index by EditionId, not ImageName: EditionId is the stable,
+# language-neutral key, while ImageName is display text. The image list
+# doesn't carry EditionId, so read each index's detail.
+$editionId = if ($Edition -eq 'Pro') { 'Professional' } else { 'Core' }
+$images    = @(Get-WindowsImage -ImagePath $imagePath |
+               ForEach-Object { Get-WindowsImage -ImagePath $imagePath -Index $_.ImageIndex })
+$imgInfo   = $images | Where-Object { $_.EditionId -eq $editionId } | Select-Object -First 1
 if (-not $imgInfo) {
-    $available = (Get-WindowsImage -ImagePath $imagePath).ImageName -join ', '
-    throw "Edition '$editionName' not found in $imagePath. Available: $available. Re-run with -Edition set to one of those."
+    $available = ($images | ForEach-Object { "$($_.ImageName) [$($_.EditionId)]" }) -join ', '
+    throw "Edition $Edition (EditionId $editionId) not found in $imagePath. Available: $available."
 }
 Write-Host "Using image index $($imgInfo.ImageIndex): $($imgInfo.ImageName)"
 
@@ -375,9 +365,9 @@ Write-Host "Using image index $($imgInfo.ImageIndex): $($imgInfo.ImageName)"
 # to name the VHDX. Only override the name when the caller did NOT pin
 # -OutVhdx explicitly — the GUI always passes -OutVhdx, so it keeps full
 # control of naming; this auto-naming only kicks in on direct invocation.
-$imgDetail = Get-WindowsImage -ImagePath $imagePath -Index $imgInfo.ImageIndex
-$imgBuild  = ([Version]$imgDetail.Version).Build
-$buildToRelease = @{ 26200 = '25H2'; 26100 = '24H2' }
+$imgBuild  = ([Version]$imgInfo.Version).Build
+$buildToRelease = @{}
+foreach ($r in $VMPilotReleaseBuilds.Keys) { $buildToRelease[$VMPilotReleaseBuilds[$r]] = $r }
 $detectedRelease = $buildToRelease[$imgBuild]
 if ($detectedRelease) {
     Write-Host "Detected Windows 11 $detectedRelease (build $imgBuild) in image."
