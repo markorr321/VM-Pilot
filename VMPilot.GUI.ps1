@@ -341,6 +341,85 @@ $script:ThemeXaml = @'
       </Setter>
     </Style>
 
+    <!-- ===================== slider ===================== -->
+    <!-- Track halves: accent left of the thumb, grey right. The transparent
+         Grid keeps the full 40px row clickable, not just the 4px rail. -->
+    <Style x:Key="SliderRail" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="OverridesDefaultStyle" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RepeatButton">
+            <Grid Background="Transparent">
+              <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                      Background="{TemplateBinding Background}"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="SliderKnob" TargetType="Thumb">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Ellipse x:Name="Knob" Width="18" Height="18" Fill="{StaticResource TextPrimary}"
+                     Stroke="{StaticResource AccentBrush}" StrokeThickness="3"/>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Knob" Property="Stroke" Value="{StaticResource AccentBrushHover}"/>
+              </Trigger>
+              <Trigger Property="IsDragging" Value="True">
+                <Setter TargetName="Knob" Property="Stroke" Value="{StaticResource AccentBrushPressed}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Whole-number slider, 40px tall to line up with the segment rows. -->
+    <Style x:Key="ValueSlider" TargetType="Slider">
+      <Setter Property="IsSnapToTickEnabled" Value="True"/>
+      <Setter Property="IsMoveToPointEnabled" Value="True"/>
+      <Setter Property="TickFrequency" Value="1"/>
+      <Setter Property="SmallChange" Value="1"/>
+      <Setter Property="LargeChange" Value="1"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Grid Height="40" Background="Transparent">
+              <Track x:Name="PART_Track">
+                <Track.DecreaseRepeatButton>
+                  <RepeatButton Style="{StaticResource SliderRail}" Background="{StaticResource AccentBrush}"
+                                Command="{x:Static Slider.DecreaseLarge}"/>
+                </Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton>
+                  <RepeatButton Style="{StaticResource SliderRail}" Background="{StaticResource BorderBrushNormal}"
+                                Command="{x:Static Slider.IncreaseLarge}"/>
+                </Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb Style="{StaticResource SliderKnob}"/>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Current value, right-aligned on a FieldLabel's line. -->
+    <Style x:Key="FieldValue" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+      <Setter Property="Margin" Value="0,0,2,8"/>
+    </Style>
+
     <!-- ===================== inputs ===================== -->
     <Style TargetType="TextBox">
       <Setter Property="Background" Value="{StaticResource SurfaceBackground}"/>
@@ -1118,36 +1197,21 @@ $xaml = @"
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
 
+      <!-- Maximums are set from the host at startup (cores; RAM less 2 GB). -->
       <StackPanel Grid.Column="0">
-        <TextBlock Text="CPU CORES" Style="{StaticResource FieldLabel}"/>
         <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="6"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="6"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <RadioButton Grid.Column="0" x:Name="Cpu1" GroupName="Cpu" Content="1" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="2" x:Name="Cpu2" GroupName="Cpu" Content="2" IsChecked="True" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="4" x:Name="Cpu4" GroupName="Cpu" Content="4" Style="{StaticResource Segment}"/>
+          <TextBlock Text="CPU CORES" Style="{StaticResource FieldLabel}"/>
+          <TextBlock Text="{Binding Value, ElementName=CpuSlider, StringFormat={}{0:0}}" Style="{StaticResource FieldValue}"/>
         </Grid>
+        <Slider x:Name="CpuSlider" Minimum="1" Maximum="4" Value="2" Style="{StaticResource ValueSlider}"/>
       </StackPanel>
 
       <StackPanel Grid.Column="2">
-        <TextBlock Text="RAM (GB)" Style="{StaticResource FieldLabel}"/>
         <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="6"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="6"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <RadioButton Grid.Column="0" x:Name="Ram4"  GroupName="Ram" Content="4"  IsChecked="True" Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="2" x:Name="Ram8"  GroupName="Ram" Content="8"  Style="{StaticResource Segment}"/>
-          <RadioButton Grid.Column="4" x:Name="Ram16" GroupName="Ram" Content="16" Style="{StaticResource Segment}"/>
+          <TextBlock Text="RAM" Style="{StaticResource FieldLabel}"/>
+          <TextBlock Text="{Binding Value, ElementName=RamSlider, StringFormat='{}{0:0} GB'}" Style="{StaticResource FieldValue}"/>
         </Grid>
+        <Slider x:Name="RamSlider" Minimum="4" Maximum="16" Value="4" Style="{StaticResource ValueSlider}"/>
       </StackPanel>
     </Grid>
 
@@ -1303,6 +1367,17 @@ $LanguageBox      = $window.FindName('LanguageBox')
 $ReleaseStatus      = $window.FindName('ReleaseStatus')
 $ReleaseDot         = $window.FindName('ReleaseDot')
 $ReleaseStatusPanel = $window.FindName('ReleaseStatusPanel')
+$CpuSlider          = $window.FindName('CpuSlider')
+$RamSlider          = $window.FindName('RamSlider')
+
+# Slider ranges come from this host: up to every logical core, and up to its
+# RAM less 2 GB so the host keeps something. Windows 11 needs 4 GB, so RAM
+# never goes below that even on a small host.
+$CpuSlider.Maximum = [Math]::Max(1, [Environment]::ProcessorCount)
+try {
+    $hostRamGB = [Math]::Floor((Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB)
+    $RamSlider.Maximum = [Math]::Max(4, $hostRamGB - 2)
+} catch { }
 
 # --- Dark title bar (DWM immersive dark mode) -----------------------------
 $window.Add_SourceInitialized({
@@ -1381,18 +1456,7 @@ function Show-Serial {
     })
 }
 
-function Get-CheckedRadio {
-    param([int[]]$Values, [string]$Prefix, [int]$Default)
-    foreach ($v in $Values) {
-        $rb = $window.FindName("$Prefix$v")
-        if ($rb -and $rb.IsChecked) { return $v }
-    }
-    return $Default
-}
-
-# String-valued sibling of Get-CheckedRadio, for the WIN RELEASE segments —
-# '25H2'/'24H2' aren't integers, so they can't go through the [int[]] version.
-# Order matches the segments left to right, which follow $VMPilotReleases.
+# The checked WIN RELEASE segment. Order matches the segments left to right, which follow $VMPilotReleases.
 # A segment is named "Rel" + the key with '-' as '_' (XAML names can't hold
 # '-'), e.g. Win10-22H2 -> RelWin10_22H2.
 $script:SupportedReleases = @($VMPilotReleases.Keys)
@@ -1879,8 +1943,8 @@ $script:PSInst   = $null
 
 function Start-Workflow {
     $vmName   = $VMNameBox.Text.Trim()
-    $cpu      = Get-CheckedRadio -Values 1,2,4   -Prefix 'Cpu' -Default 2
-    $ramGB    = Get-CheckedRadio -Values 4,8,16  -Prefix 'Ram' -Default 4
+    $cpu      = [int]$CpuSlider.Value
+    $ramGB    = [int]$RamSlider.Value
     $online   = [bool]$ModeOnline.IsChecked
     # Offline only: v2 collects the device identifier instead of the hash, and
     # ignores the group tag (device preparation has no per-device tag).
@@ -2544,8 +2608,8 @@ function Save-CurrentChoices {
     $script:Settings.Release   = Get-SelectedRelease
     $script:Settings.Language  = Get-SelectedLanguage
     $script:Settings.Mode      = if ($ModeOnline.IsChecked) { 'Online' } else { 'Offline' }
-    $script:Settings.Cpu       = Get-CheckedRadio -Values 1,2,4  -Prefix 'Cpu' -Default 2
-    $script:Settings.Ram       = Get-CheckedRadio -Values 4,8,16 -Prefix 'Ram' -Default 4
+    $script:Settings.Cpu       = [int]$CpuSlider.Value
+    $script:Settings.Ram       = [int]$RamSlider.Value
     $script:Settings.ApVersion = if ($ApV2.IsChecked) { 'v2' } else { 'v1' }
     Save-VMPilotSettings $script:Settings
 }
@@ -2556,10 +2620,10 @@ function Restore-SavedChoices {
     $rb = $window.FindName('Rel' + ("$($s.Release)" -replace '-', '_'))
     if ($rb -and $VMPilotReleases.Contains("$($s.Release)")) { $rb.IsChecked = $true }
     if ($s.Mode -eq 'Online') { $ModeOnline.IsChecked = $true } else { $ModeOffline.IsChecked = $true }
-    foreach ($pair in @(@('Cpu', $s.Cpu), @('Ram', $s.Ram))) {
-        $r = $window.FindName("$($pair[0])$($pair[1])")
-        if ($r) { $r.IsChecked = $true }
-    }
+    # The slider clamps a saved value that's outside this host's range.
+    $n = 0
+    if ([int]::TryParse("$($s.Cpu)", [ref]$n)) { $CpuSlider.Value = $n }
+    if ([int]::TryParse("$($s.Ram)", [ref]$n)) { $RamSlider.Value = $n }
     if ($s.ApVersion -eq 'v2') { $ApV2.IsChecked = $true } else { $ApV1.IsChecked = $true }
     Update-ModeUI
 }
