@@ -89,6 +89,10 @@
   survive it being replaced. Only the newest release ever updates.
 - CPU cores and RAM are now sliders in steps of 1: 1 core up to the host's
   logical cores, and 4 GB up to the host's RAM less 2 GB.
+- Host memory and disk indicators under the sliders. They turn amber when
+  the VM's RAM is more than the host has free, the host has under 16 GB, or
+  the VMs drive is short of space (~10 GB per VM, ~30 GB to build a parent).
+  A run or build that won't fit asks before it starts.
 - Superseded media is deleted after a successful build that replaces it.
 - RESET VM-PILOT (in Settings) removes everything VM-Pilot created, by
   category with sizes, after an "Are you sure?" confirmation. Collected CSVs

@@ -194,6 +194,7 @@ above.
 | **VM NAME**                            | Hyper-V VM name. Must not collide with an existing VM.                   |
 | **CPU CORES** — slider                 | 1 up to the host's logical cores, in steps of 1. Defaults to 2. Bump to 4 for faster boot. |
 | **RAM** — slider                       | 4 GB (the Windows 11 minimum) up to the host's RAM less 2 GB, in steps of 1 GB. Defaults to 4. Bump to 8 for faster boot. |
+| **Memory / Disk** — under the sliders  | The host's free memory and free space on the drive holding `C:\VMs`, refreshed every 5 seconds. Amber when the RAM setting is more than the host has free, when the host has under 16 GB in total, or when the drive has under ~10 GB (a new VM) or ~30 GB (a parent still to build). VM-Pilot asks before a run or build that won't fit; you can continue anyway. |
 | **GROUP TAG** *(Offline only)*         | Optional. Adds a `Group Tag` column to the CSV. Leave blank to omit.   |
 | **COLLECT HWID** / **COLLECT & UPLOAD** | Label changes with mode. Kicks off the run.                            |
 | **OPEN AUTOPILOT** *(bottom-left)*     | Launches the Intune AutoPilot Devices page in your default browser.    |

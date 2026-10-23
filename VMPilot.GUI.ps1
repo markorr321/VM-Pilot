@@ -1196,6 +1196,19 @@ $xaml = @"
         <ColumnDefinition Width="20"/>
         <ColumnDefinition Width="*"/>
       </Grid.ColumnDefinitions>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Host memory and disk, painted by Update-HostStatus: green when
+           there's room, amber when the VM or a parent build won't fit. -->
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="2,4,0,0">
+        <Ellipse x:Name="RamDot" Width="8" Height="8" VerticalAlignment="Center"/>
+        <TextBlock x:Name="RamStatus" FontSize="11" Margin="6,0,18,0" VerticalAlignment="Center" Foreground="#9A9A9A"/>
+        <Ellipse x:Name="DiskDot" Width="8" Height="8" VerticalAlignment="Center"/>
+        <TextBlock x:Name="DiskStatus" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="#9A9A9A"/>
+      </StackPanel>
 
       <!-- Maximums are set from the host at startup (cores; RAM less 2 GB). -->
       <StackPanel Grid.Column="0">
@@ -1369,6 +1382,10 @@ $ReleaseDot         = $window.FindName('ReleaseDot')
 $ReleaseStatusPanel = $window.FindName('ReleaseStatusPanel')
 $CpuSlider          = $window.FindName('CpuSlider')
 $RamSlider          = $window.FindName('RamSlider')
+$RamDot             = $window.FindName('RamDot')
+$RamStatus          = $window.FindName('RamStatus')
+$DiskDot            = $window.FindName('DiskDot')
+$DiskStatus         = $window.FindName('DiskStatus')
 
 # Slider ranges come from this host: up to every logical core, and up to its
 # RAM less 2 GB so the host keeps something. Windows 11 needs 4 GB, so RAM
@@ -1565,6 +1582,92 @@ function Update-ReleaseStatus {
     # colour alone (red/green is the worst pairing for colour-blind users).
     $ReleaseDot.ToolTip    = $tip
     $ReleaseStatus.ToolTip = $tip
+    # The disk needed depends on whether this parent still has to be built.
+    Update-HostStatus
+}
+
+# --- Host memory and disk ---------------------------------------------------
+# Rough needs, from real builds: media ~6 GB + parent ~16 GB, and a new VM's
+# differencing disk grows to ~10 GB once it has enrolled and updated.
+$script:HostRamRecommendedGB = 16
+$script:BuildDiskGB          = 30
+$script:VmDiskGB             = 10
+
+# Free memory is what Task Manager calls Available. Disk is the drive that
+# holds the VMs and parents. A value that can't be read comes back $null.
+function Get-HostResources {
+    $r = [ordered]@{ TotalRamGB = $null; FreeRamGB = $null; Drive = $null; FreeDiskGB = $null }
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+        $r.TotalRamGB = [Math]::Round($os.TotalVisibleMemorySize / 1MB)
+        $r.FreeRamGB  = [Math]::Floor($os.FreePhysicalMemory / 1MB)
+    } catch { }
+    try {
+        $r.Drive      = [IO.Path]::GetPathRoot($VMPilotPaths.VMs).TrimEnd('\')
+        $r.FreeDiskGB = [Math]::Floor((New-Object IO.DriveInfo $r.Drive).AvailableFreeSpace / 1GB)
+    } catch { }
+    [pscustomobject]$r
+}
+
+# Repaints from the last reading so dragging the RAM slider stays smooth;
+# -Refresh (the 5-second timer, and after a run) reads the host again.
+$script:HostRes = $null
+function Update-HostStatus {
+    param([switch]$Refresh)
+    if ($Refresh -or -not $script:HostRes) { $script:HostRes = Get-HostResources }
+    $h     = $script:HostRes
+    $ramGB = [int]$RamSlider.Value
+    $amber = '#E3B341'; $green = '#3FB950'
+
+    if ($null -eq $h.FreeRamGB) {
+        $RamDot.Fill = '#707070'; $RamStatus.Text = 'Memory: unknown'; $tip = 'Could not read host memory.'
+    } elseif ($ramGB -gt $h.FreeRamGB) {
+        $RamDot.Fill = $amber; $RamStatus.Text = "Memory: only $($h.FreeRamGB) GB free"
+        $tip = "The VM is set to $ramGB GB but the host has $($h.FreeRamGB) GB free, so Hyper-V may refuse to start it. Close some apps or lower RAM."
+    } elseif ($h.TotalRamGB -lt $script:HostRamRecommendedGB) {
+        $RamDot.Fill = $amber; $RamStatus.Text = "Memory: $($h.FreeRamGB) of $($h.TotalRamGB) GB free"
+        $tip = "This host has $($h.TotalRamGB) GB of RAM. VM-Pilot works best with $($script:HostRamRecommendedGB) GB or more: Windows needs room alongside a 4 GB VM, or both run slowly."
+    } else {
+        $RamDot.Fill = $green; $RamStatus.Text = "Memory: $($h.FreeRamGB) of $($h.TotalRamGB) GB free"
+        $tip = "Room for a $ramGB GB VM."
+    }
+    $RamDot.ToolTip = $tip; $RamStatus.ToolTip = $tip
+
+    $parentBuilt = Test-Path -LiteralPath (Get-ParentVhdxPath -Release (Get-SelectedRelease) -Language (Get-SelectedLanguage)) -PathType Leaf
+    $need = if ($parentBuilt) { $script:VmDiskGB } else { $script:BuildDiskGB }
+    if ($null -eq $h.FreeDiskGB) {
+        $DiskDot.Fill = '#707070'; $DiskStatus.Text = 'Disk: unknown'; $tip = "Could not read free space for $($VMPilotPaths.VMs)."
+    } else {
+        $DiskStatus.Text = "Disk $($h.Drive) $($h.FreeDiskGB) GB free"
+        $what = if ($parentBuilt) { 'A new VM' } else { 'Building this parent plus a VM' }
+        if ($h.FreeDiskGB -lt $need) {
+            $DiskDot.Fill = $amber
+            $tip = "$what needs about $need GB on $($h.Drive) and only $($h.FreeDiskGB) GB is free. Free up space or remove old VMs with CLEANUP VMs."
+        } else {
+            $DiskDot.Fill = $green
+            $tip = "$what needs about $need GB on $($h.Drive)."
+        }
+    }
+    $DiskDot.ToolTip = $tip; $DiskStatus.ToolTip = $tip
+}
+
+# Asks before a run or build that the host probably can't finish. Returns
+# $true to go ahead. -RamGB checks free memory; -DiskGB checks the VMs drive.
+function Confirm-HostResources {
+    param([int]$RamGB, [int]$DiskGB, [string]$Action, $Owner = $window)
+    $h = Get-HostResources
+    $issues = @()
+    if ($RamGB -and $null -ne $h.FreeRamGB -and $RamGB -gt $h.FreeRamGB) {
+        $issues += "The VM is set to $RamGB GB of RAM, but this host has only $($h.FreeRamGB) GB free. Hyper-V may refuse to start it."
+    }
+    if ($DiskGB -and $null -ne $h.FreeDiskGB -and $h.FreeDiskGB -lt $DiskGB) {
+        $issues += "$Action needs about $DiskGB GB on $($h.Drive), but only $($h.FreeDiskGB) GB is free."
+    }
+    if (-not $issues) { return $true }
+    $ans = Show-VMPilotDialog -Title 'Low on resources' -Owner $Owner -Width 520 `
+               -Message (($issues -join "`n`n") + "`n`nContinue anyway?") `
+               -PrimaryText 'CONTINUE ANYWAY' -SecondaryText 'CANCEL'
+    $ans -eq 'Primary'
 }
 
 # "Get Windows 11 Install Media" wizard. The primary path is fully automatic:
@@ -1899,6 +2002,7 @@ function Show-Win11IsoWizard {
 
     # Automatic path: builder resolves + downloads the media itself.
     $btnBuild.Add_Click({
+        if (-not (Confirm-HostResources -DiskGB $script:BuildDiskGB -Action 'Building a parent' -Owner $dlg)) { return }
         if (-not (Confirm-WizardRebuild)) { return }
         Start-WizardBuild
     })
@@ -1907,6 +2011,7 @@ function Show-Win11IsoWizard {
     # by this window) rather than inside the runspace, so it can't pop up
     # behind the wizard.
     $btnUseIso.Add_Click({
+        if (-not (Confirm-HostResources -DiskGB $script:BuildDiskGB -Action 'Building a parent' -Owner $dlg)) { return }
         if (-not (Confirm-WizardRebuild)) { return }
         $ofd = New-Object Microsoft.Win32.OpenFileDialog
         $ofd.Filter      = 'Windows install media (*.iso;*.esd;*.wim)|*.iso;*.esd;*.wim|All files (*.*)|*.*'
@@ -1975,6 +2080,12 @@ function Start-Workflow {
             Set-Status -Text 'Parent VHDX not built — cancelled.'
             return
         }
+    }
+
+    # After the wizard: the parent exists now, so only the VM's needs count.
+    if (-not (Confirm-HostResources -RamGB $ramGB -DiskGB $script:VmDiskGB -Action 'A new VM')) {
+        Set-Status -Text 'Cancelled — not enough free memory or disk.'
+        return
     }
 
     Hide-CompletedIcon
@@ -2938,6 +3049,7 @@ $IntuneButton.Add_Click({
 $ExitButton.Add_Click({ $window.Close() })
 
 $window.Add_Closing({
+    if ($script:HostTimer) { $script:HostTimer.Stop() }
     Save-CurrentChoices
     if ($script:PSInst)   { try { $script:PSInst.Stop() | Out-Null; $script:PSInst.Dispose() } catch { } }
     if ($script:Runspace) { try { $script:Runspace.Close(); $script:Runspace.Dispose() } catch { } }
@@ -2951,5 +3063,13 @@ Update-LanguageList -Prefer $(if ($script:Settings.RememberLastChoices) { "$($sc
 Update-ReleaseStatus
 # Background catalog refresh; redraws the status if a parent is now outdated.
 Start-UpdateCheck
+
+# Host memory and disk: repaint as RAM moves, re-read every 5 seconds since
+# free memory and space change while VMs run and media downloads.
+$RamSlider.Add_ValueChanged({ Update-HostStatus })
+$script:HostTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:HostTimer.Interval = [TimeSpan]::FromSeconds(5)
+$script:HostTimer.Add_Tick({ Update-HostStatus -Refresh })
+$script:HostTimer.Start()
 
 [void]$window.ShowDialog()
