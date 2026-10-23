@@ -591,22 +591,37 @@ Write-Host "Writing UEFI boot files..."
 # observed to silently fail with exit 87 (invalid parameter) on some
 # hosts due to argument parsing quirks. cmd.exe sidesteps them entirely.
 #
-# Prefer the image's own bcdboot.exe, so the tool matches the boot files it
-# copies. A newer host bcdboot can't handle an older image: Windows 11's
-# looks for EFI_EX\bootmgfw_EX.efi (the 2023 Secure Boot CA boot manager),
-# which Windows 10 22H2 media doesn't carry, and fails with exit 193 (0xC1).
-# The host's bcdboot is the fallback, for images without one.
+# The host's bcdboot goes first: it handles every Windows 11 image. The
+# image's own bcdboot.exe is the fallback, for an older image the host's
+# can't handle -- Windows 11's looks for EFI_EX\bootmgfw_EX.efi (the 2023
+# Secure Boot CA boot manager), which Windows 10 22H2 media doesn't carry,
+# and fails with exit 193 (0xC1).
+#
+# Run in place, the image's bcdboot loads its DLLs from the image's
+# System32, and a newer image's (e.g. 25H2's bcrypt.dll) can't load on the
+# host. Windows reports that with a modal "Bad Image" box that stalls the
+# build until someone clicks OK. SEM_FAILCRITICALERRORS (and the GP-fault
+# and open-file boxes) is set for the duration -- child processes inherit
+# the error mode -- so a failed attempt just returns its exit code.
 $bcdArgs  = "${winLetter}:\Windows /s ${efiLetter}: /f UEFI"
-$bcdTools = @("${winLetter}:\Windows\System32\bcdboot.exe", 'bcdboot') |
+$bcdTools = @('bcdboot', "${winLetter}:\Windows\System32\bcdboot.exe") |
             Where-Object { $_ -eq 'bcdboot' -or (Test-Path -LiteralPath $_) }
+if (-not ('VMPilot.ErrorMode' -as [type])) {
+    Add-Type -Namespace VMPilot -Name ErrorMode -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);'
+}
+$prevErrorMode = [VMPilot.ErrorMode]::SetErrorMode(0x8003)   # FAILCRITICALERRORS | NOGPFAULTERRORBOX | NOOPENFILEERRORBOX
 $bcdOk = $false
 $bcdTried = @()
-foreach ($tool in $bcdTools) {
-    $bcdCmd = if ($tool -eq 'bcdboot') { "bcdboot $bcdArgs" } else { "`"$tool`" $bcdArgs" }
-    $bcdOut = & cmd /c "$bcdCmd 2>&1"
-    if ($LASTEXITCODE -eq 0) { $bcdOk = $true; break }
-    $bcdTried += "$bcdCmd -> exit $LASTEXITCODE $(($bcdOut | Out-String).Trim())"
-    Write-Warning "bcdboot attempt failed: $($bcdTried[-1])"
+try {
+    foreach ($tool in $bcdTools) {
+        $bcdCmd = if ($tool -eq 'bcdboot') { "bcdboot $bcdArgs" } else { "`"$tool`" $bcdArgs" }
+        $bcdOut = & cmd /c "$bcdCmd 2>&1"
+        if ($LASTEXITCODE -eq 0) { $bcdOk = $true; break }
+        $bcdTried += "$bcdCmd -> exit $LASTEXITCODE $(($bcdOut | Out-String).Trim())"
+        Write-Warning "bcdboot attempt failed: $($bcdTried[-1])"
+    }
+} finally {
+    [void][VMPilot.ErrorMode]::SetErrorMode($prevErrorMode)
 }
 if (-not $bcdOk) {
     throw "bcdboot failed. Attempts: $($bcdTried -join ' | ')"

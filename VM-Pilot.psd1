@@ -68,8 +68,10 @@
 - Reset-VMPilot.ps1 also clears Win10-*.vhdx parents.
 - Fix Windows 10 builds on a Windows 11 host failing with "bcdboot failed
   with exit 193". The host's newer bcdboot expects EFI_EX boot files that
-  Windows 10 media lacks; the builder now runs the image's own bcdboot and
-  falls back to the host's.
+  Windows 10 media lacks; when the host's bcdboot fails, the builder falls
+  back to the image's own. Error pop-ups are suppressed while bcdboot runs,
+  so a fallback that can't load (a newer image's bcrypt.dll gives "Bad
+  Image", 0xc0e90002) fails quietly instead of stalling the build.
 - Recognise an applied Windows 10 22H2 image, which DISM reports as build
   19041 (22H2 is an enablement package on that base), instead of naming
   the parent build19041-<lang>.vhdx.
