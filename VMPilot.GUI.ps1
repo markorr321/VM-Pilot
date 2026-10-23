@@ -1008,7 +1008,7 @@ $xaml = @"
       </Grid.ColumnDefinitions>
       <StackPanel Grid.Column="0">
         <TextBlock Text="VM-Pilot" FontSize="26" FontWeight="SemiBold"/>
-        <TextBlock Text="Spin up a fresh Hyper-V VM and collect its AutoPilot hardware hash or device identifier." Foreground="#909090" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap"/>
+        <TextBlock Text="Spin up a Hyper-V VM and collect its AutoPilot hash or device identifier." Foreground="#909090" FontSize="13" Margin="0,6,0,0"/>
       </StackPanel>
       <!-- Settings: E713 is the gear in Segoe Fluent Icons (Windows 11) and
            Segoe MDL2 Assets (Windows 10). -->
