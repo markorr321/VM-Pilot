@@ -91,7 +91,6 @@ from WMI only, so neither needs network access inside the VM.
 | `VM-Pilot.psd1`               | PowerShell module manifest. Identity, exports, PSGallery metadata. |
 | `VM-Pilot.psm1`               | Module entry. Exposes the `Start-VMPilot` cmdlet. |
 | `VMPilot.GUI.ps1`             | The host WPF GUI. Dark theme, segmented controls, status + progress + completion. Every window (main, prompts, VM Cleanup, ISO wizard) is built from one shared ResourceDictionary — see [Theme](#theme). |
-| `VMPilot.bat`                 | Thin launcher for double-click use. Auto-elevates and starts the GUI hidden. |
 | `Get-Win11VHDX.ps1`           | Builder. Downloads Windows 11 media from Microsoft (resolved from Microsoft's own media catalog), hash-verifies it, and DISM-applies it to a GPT/UEFI VHDX. Accepts `-IsoPath` / `-PickIso` to use your own media instead. Auto-names the VHDX after the release detected inside the image when `-OutVhdx` isn't pinned, and refuses to overwrite a parent any VM still depends on. |
 | `VMPilotMediaCatalog.ps1`     | Media resolver, dot-sourced by the builder. Fetches Microsoft's current `products.xml` catalog from the Update Metadata Service (size + SHA256 verified), caches it under `C:\Tools\WinVHDX\catalogs`, and looks up the ESD for a release / channel / language. See [Media catalog](#media-catalog). |
 | `catalogs\`                   | Trimmed snapshots of Microsoft's catalog, one per release (`<build>.<ubr>.<stamp>.xml`), so releases Microsoft's service no longer returns still resolve. |
@@ -177,13 +176,13 @@ opening the main window.
 
 ```powershell
 git clone https://github.com/markorr321/VM-Pilot.git
-cd VM-Pilot
-.\VMPilot.bat
+Import-Module .\VM-Pilot\VM-Pilot.psd1 -Force
+Start-VMPilot
 ```
 
-`VMPilot.bat` triggers a UAC prompt, launches the GUI hidden of any
-console window, then the host workflow takes over. Equivalent to
-`Start-VMPilot` for users who prefer double-click.
+Importing the manifest by path loads your working copy rather than any
+version installed from the Gallery; `Start-VMPilot` then behaves exactly as
+above.
 
 ## Host GUI controls
 
@@ -549,9 +548,8 @@ Esc cancels when a secondary button is present.
 VM-Pilot requires **PowerShell 7** (`pwsh.exe`). The manifest declares
 `PowerShellVersion = '7.0'` and `CompatiblePSEditions = @('Core')`, so
 importing it under Windows PowerShell 5.1 fails up front with a clear error
-rather than misbehaving later. `VMPilot.bat` checks for `pwsh` and tells you
-how to install it instead of silently falling back to 5.1, and
-`Start-VMPilot` always launches the GUI with `pwsh.exe`.
+rather than misbehaving later, and `Start-VMPilot` always launches the GUI
+with `pwsh.exe`.
 
 Install PowerShell 7 with `winget install --id Microsoft.PowerShell`, or from
 <https://aka.ms/powershell>.

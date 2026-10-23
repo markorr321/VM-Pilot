@@ -1,7 +1,7 @@
 ﻿# VM-Pilot.psm1 -- module entry. For now this just exposes Start-VMPilot, which
-# spawns the existing VMPilot.GUI.ps1 in a new (hidden) PowerShell process so
-# the GUI's auto-elevation and hidden-console behavior continue to work as
-# they do when the user double-clicks VMPilot.bat.
+# spawns VMPilot.GUI.ps1 in a new (hidden) PowerShell process so the GUI's
+# auto-elevation and hidden-console behavior work. It is the only way to start
+# VM-Pilot; there is no separate launcher.
 #
 # Future work will refactor VMPilot.GUI.ps1 into proper exported functions
 # (Get-VMPilotHWID, Remove-VMPilotVM, etc.) for scriptable use without the GUI.

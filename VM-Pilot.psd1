@@ -38,7 +38,6 @@
         'catalogs\19045.3803.231204-0204.xml',
         'Invoke-VMPilotCloudCleanup.ps1',
         'Reset-VMPilot.ps1',
-        'VMPilot.bat',
         'README.md',
         'LICENSE'
     )
@@ -96,6 +95,9 @@
   and (with -ResetISO) catalogs.
 - CLEANUP VMs no longer deletes a file in C:\VMs that happens to share a VM's
   name; only a folder is removed.
+- VMPilot.bat is gone. Start-VMPilot is the only way to launch VM-Pilot; from
+  a clone, Import-Module .\VM-Pilot.psd1 first. PowerShell 7 is still
+  enforced by the manifest.
 
 0.8.0
 - The OSD module is no longer used or installed. Media now resolves straight
