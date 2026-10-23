@@ -41,6 +41,9 @@ $VMPilotDefaultSettings = [ordered]@{
     Cpu       = 2
     Ram       = 4
     ApVersion = 'v1'
+    # Hyper-V switch new VMs connect to; empty = pick automatically
+    # (Resolve-VMPilotSwitch). Saved whatever RememberLastChoices says.
+    Switch    = ''
 }
 
 function Get-VMPilotSettings {
@@ -261,4 +264,56 @@ function Get-VMPilotUpdateState {
     $latest = "$($m.Groups['b'].Value).$($m.Groups['u'].Value)"
     $state  = if ([int]$m.Groups['u'].Value -gt [int]$rec.Ubr) { 'UpdateAvailable' } else { 'Current' }
     [pscustomobject]@{ State = $state; Current = $current; Latest = $latest }
+}
+
+# --- Network switch -------------------------------------------------------
+# Autopilot needs the VM on the internet. Default Switch (NAT through the
+# host) and External switches get there; Internal only does if someone has
+# set up NAT for it, and Private never does.
+
+$VMPilotDefaultSwitchId    = 'c08cb7b8-9b3c-408e-8e30-5e16a3aeb444'   # fixed on every host
+$VMPilotExternalSwitchName = 'VM-Pilot External'
+
+function Get-VMPilotSwitches {
+    # Each switch with its kind (NAT / External / Internal / Private) and
+    # whether a VM on it can reach the internet. Throws if Hyper-V can't be
+    # queried, so callers can tell "no switches" from "couldn't look".
+    foreach ($s in @(Get-VMSwitch -ErrorAction Stop)) {
+        $kind = if ("$($s.Id)" -eq $VMPilotDefaultSwitchId -or $s.Name -eq 'Default Switch') { 'NAT' } else { "$($s.SwitchType)" }
+        [pscustomobject]@{
+            Name     = $s.Name
+            Kind     = $kind
+            Internet = $kind -in 'NAT', 'External'
+            Label    = "$($s.Name) ($kind)"
+        }
+    }
+}
+
+function Resolve-VMPilotSwitch {
+    # The switch new VMs use: the saved choice while it still exists (even
+    # an Internal one, since the user picked it), else Default Switch, else
+    # the first External switch. $null when nothing can reach the internet.
+    param([string]$Preferred, [object[]]$Switches)
+    if ($Preferred) {
+        $hit = $Switches | Where-Object Name -eq $Preferred | Select-Object -First 1
+        if ($hit) { return $hit }
+    }
+    $Switches | Where-Object Internet |
+        Sort-Object @{ Expression = { if ($_.Kind -eq 'NAT') { 0 } else { 1 } } } |
+        Select-Object -First 1
+}
+
+function Get-VMPilotUplinkAdapter {
+    # The physical adapter an External switch should bind to: the one that
+    # carries the host's default route, else the first connected one. A VPN's
+    # virtual adapter can hold the route, hence the physical-only filter.
+    $physical = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up')
+    if (-not $physical) { return $null }
+    $routes = @(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue |
+                Sort-Object { $_.RouteMetric + $_.InterfaceMetric })
+    foreach ($r in $routes) {
+        $hit = $physical | Where-Object ifIndex -eq $r.ifIndex | Select-Object -First 1
+        if ($hit) { return $hit }
+    }
+    $physical | Sort-Object ifIndex | Select-Object -First 1
 }

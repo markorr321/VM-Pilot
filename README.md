@@ -22,7 +22,9 @@ it + reboot if not). Then a single button-click in the host GUI:
    Windows 10 22H2, in any of Microsoft's 38 languages (one-time, cached) — via
    the bundled `Get-Win11VHDX.ps1` so you don't supply or maintain a template.
 2. **Creates** a differencing-disk child VM in Hyper-V — Gen 2, Secure Boot,
-   vTPM, Default Switch — using the built-in Hyper-V cmdlets (no extra module).
+   vTPM, on the network switch from Settings (Default Switch unless you pick
+   another; see [Selecting the right switch](#selecting-the-right-switch)) —
+   using the built-in Hyper-V cmdlets (no extra module).
 3. **Injects** mode-specific payload into the child VHDX *before* first boot.
 4. **Boots** the VM and opens vmconnect.
 
@@ -217,6 +219,12 @@ Explorer with the file selected. Errors render in red in the same slot.
   **ENABLE HYPER-V** runs `dism.exe` in the background (1–3 minutes with an
   animated progress bar), then a **Reboot Required** dialog. After reboot,
   run `Start-VMPilot` again and the check passes silently.
+- **No switch that reaches the internet** — right after the Hyper-V check.
+  If there's no Default Switch, no External switch, and no switch picked in
+  Settings, VM-Pilot offers **CREATE SWITCH**. It names the network adapter
+  it will use and warns that this PC's network drops for a few seconds.
+  **NOT NOW** opens the main window anyway. See
+  [Selecting the right switch](#selecting-the-right-switch).
 - **First click of COLLECT HWID** — if no cached parent VHDX exists for the
   selected **WINDOWS RELEASE** and **LANGUAGE**, the **Get Windows Install
   Media** wizard opens. **DOWNLOAD & BUILD** handles it end to end:
@@ -376,9 +384,40 @@ immediately, per user, to `%APPDATA%\VM-Pilot\settings.json`.
   A saved CPU or RAM value beyond this host's range opens at the slider's
   limit.
 - **Check for newer Windows builds** *(on by default)*: see below.
+- **Network switch**: the Hyper-V switch new VMs connect to, and
+  **CREATE…** for a new External switch. Saved even when Remember my last
+  choices is off. See [Selecting the right switch](#selecting-the-right-switch).
 - **Storage**: how many VMs, parents, media files, catalogs and CSVs VM-Pilot
   has on this PC, and how much space they use.
 - **RESET VM-PILOT…**: see [Resetting state](#resetting-state).
+
+### Selecting the right switch
+
+AutoPilot needs the VM on the internet: it has to reach Microsoft to
+register, enroll and install apps. VM-Pilot never creates a switch without
+asking. It uses the switch picked in **Settings → Network switch**. With
+nothing picked, it uses **Default Switch**, then the first **External**
+switch. If neither exists, a run stops and points you to Settings rather
+than guessing.
+
+| Switch | What the VM gets | Use it when |
+|---|---|---|
+| **Default Switch** (NAT) | Shares this PC's connection through NAT. Created by Windows; always there unless removed. | Almost always. Works on Wi-Fi, docking stations and most VPNs. |
+| **External** | Joins your physical network and gets its own address from your DHCP server. | Your network blocks NAT'd traffic, or the VM must reach on-premises servers or be visible on the LAN. |
+| **Internal** | Talks to this PC only. No internet unless someone has set up NAT for it. | Only if you've added NAT yourself; otherwise AutoPilot fails. |
+| **Private** | Talks to other VMs only. Never the internet. | Not for AutoPilot. |
+
+**CREATE…** (in Settings, or offered at launch) makes an External switch
+named `VM-Pilot External`. It binds to the physical adapter carrying this
+PC's default route, skipping VPN adapters. This PC's network drops for a few
+seconds while Hyper-V moves the adapter onto the switch. Afterwards the
+host's connection runs through a `vEthernet (VM-Pilot External)` adapter;
+that's normal. To undo it, delete the switch in Hyper-V Manager →
+**Virtual Switch Manager**.
+
+Wi-Fi adapters can be used for an External switch, but some Wi-Fi drivers
+and networks don't pass VM traffic. If a VM on an External switch over Wi-Fi
+gets no address, use Default Switch instead.
 
 ### Update available
 

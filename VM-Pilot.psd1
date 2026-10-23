@@ -93,6 +93,12 @@
   the VM's RAM is more than the host has free, the host has under 16 GB, or
   the VMs drive is short of space (~10 GB per VM, ~30 GB to build a parent).
   A run or build that won't fit asks before it starts.
+- Network switch: picked in Settings (Default Switch unless changed), shown
+  with its kind (NAT / External / Internal / Private) and whether AutoPilot
+  can work over it. Replaces "first switch Hyper-V lists". At launch, if no
+  switch can reach the internet, VM-Pilot offers to create an External
+  switch on the host's uplink adapter, after warning about the brief
+  network drop.
 - Superseded media is deleted after a successful build that replaces it.
 - RESET VM-PILOT (in Settings) removes everything VM-Pilot created, by
   category with sizes, after an "Are you sure?" confirmation. Collected CSVs

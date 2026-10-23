@@ -897,16 +897,26 @@ function Test-HyperVState {
     return 'NotAvailable'
 }
 
-function Invoke-EnableHyperVWithProgress {
-    # Shows a progress dialog while dism.exe enables Microsoft-Hyper-V-All in
-    # the background. A DispatcherTimer polls the child process so the
-    # indeterminate progress bar keeps animating. Returns
-    # @{ Success = bool; Error = string }.
+function Invoke-ProcessWithProgress {
+    # Shows a progress dialog while a child process runs. A DispatcherTimer
+    # polls it so the indeterminate progress bar keeps animating. Returns
+    # @{ Success = bool; Error = string }; success is any of -SuccessCodes.
+    param(
+        [Parameter(Mandatory)][string]$Title,
+        [Parameter(Mandatory)][string]$Message,
+        [Parameter(Mandatory)][string]$FilePath,
+        [string]$Arguments,
+        [int[]]$SuccessCodes = @(0),
+        $Owner
+    )
+    $titleX   = [Security.SecurityElement]::Escape($Title)
+    $messageX = [Security.SecurityElement]::Escape($Message)
+    $startAt  = if ($Owner) { 'CenterOwner' } else { 'CenterScreen' }
     $x = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Enabling Hyper-V" Width="440" SizeToContent="Height"
-        WindowStartupLocation="CenterScreen"
+        Title="$titleX" Width="440" SizeToContent="Height"
+        WindowStartupLocation="$startAt"
         Background="#161616" Foreground="#FFFFFF"
         FontFamily="Segoe UI Variable, Segoe UI" ResizeMode="NoResize"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -919,25 +929,19 @@ function Invoke-EnableHyperVWithProgress {
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <TextBlock Grid.Row="0" Text="Enabling Hyper-V" Style="{StaticResource DialogTitle}"/>
+    <TextBlock Grid.Row="0" Text="$titleX" Style="{StaticResource DialogTitle}"/>
     <TextBlock Grid.Row="1" Style="{StaticResource DialogMessage}" Margin="0,10,0,18"
-               Text="This takes about a minute. Please don't close this window."/>
+               Text="$messageX"/>
     <ProgressBar Grid.Row="2" IsIndeterminate="True"/>
   </Grid>
 </Window>
 "@
     $dlg = New-ThemedWindow -WindowXaml $x
+    if ($Owner) { $dlg.Owner = $Owner }
 
-    # Call dism.exe directly. The PowerShell Enable-WindowsOptionalFeature
-    # cmdlet relies on DISM COM components that are sometimes misregistered
-    # on IT-managed Enterprise machines (HRESULT 0x80040154 "Class not
-    # registered"). dism.exe is a native binary that does the same work
-    # without that dependency. Exit codes: 0 = success, 3010 = success +
-    # reboot required (which is exactly what we expect for Hyper-V enable).
-    $dismExe = Join-Path $env:WINDIR 'System32\dism.exe'
     $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName               = $dismExe
-    $psi.Arguments              = '/Online /Enable-Feature /FeatureName:Microsoft-Hyper-V-All /All /NoRestart /Quiet'
+    $psi.FileName               = $FilePath
+    $psi.Arguments              = $Arguments
     $psi.UseShellExecute        = $false
     $psi.RedirectStandardError  = $true
     $psi.RedirectStandardOutput = $true
@@ -952,11 +956,11 @@ function Invoke-EnableHyperVWithProgress {
             $timer.Stop()
             $stdoutText = $proc.StandardOutput.ReadToEnd().Trim()
             $stderrText = $proc.StandardError.ReadToEnd().Trim()
-            if ($proc.ExitCode -in 0, 3010) {
+            if ($proc.ExitCode -in $SuccessCodes) {
                 $script:__enableResult = @{ Success = $true; Error = $null }
             } else {
                 $combined = (($stderrText, $stdoutText) -join "`n").Trim()
-                $errMsg = if ($combined) { $combined } else { "dism.exe exit code $($proc.ExitCode)" }
+                $errMsg = if ($combined) { $combined } else { "$(Split-Path -Leaf $FilePath) exit code $($proc.ExitCode)" }
                 $script:__enableResult = @{ Success = $false; Error = $errMsg }
             }
             $dlg.Close()
@@ -966,6 +970,60 @@ function Invoke-EnableHyperVWithProgress {
 
     [void]$dlg.ShowDialog()
     return $script:__enableResult
+}
+
+function Invoke-EnableHyperVWithProgress {
+    # Call dism.exe directly. The PowerShell Enable-WindowsOptionalFeature
+    # cmdlet relies on DISM COM components that are sometimes misregistered
+    # on IT-managed Enterprise machines (HRESULT 0x80040154 "Class not
+    # registered"). dism.exe is a native binary that does the same work
+    # without that dependency. Exit codes: 0 = success, 3010 = success +
+    # reboot required (which is exactly what we expect for Hyper-V enable).
+    Invoke-ProcessWithProgress -Title 'Enabling Hyper-V' `
+        -Message "This takes about a minute. Please don't close this window." `
+        -FilePath (Join-Path $env:WINDIR 'System32\dism.exe') `
+        -Arguments '/Online /Enable-Feature /FeatureName:Microsoft-Hyper-V-All /All /NoRestart /Quiet' `
+        -SuccessCodes 0, 3010
+}
+
+function New-VMPilotExternalSwitchInteractive {
+    # One prompt naming the adapter and warning about the network drop, then
+    # New-VMSwitch in a child Windows PowerShell so the progress dialog keeps
+    # painting while Hyper-V rebinds the adapter. Returns the new switch's
+    # name, or $null when declined or failed (failures are shown).
+    # -Intro leads the prompt (the launch check says why it's asking).
+    param([string]$Intro, [string]$DeclineText = 'CANCEL', $Owner)
+    $name = $VMPilotExternalSwitchName
+    $nic  = Get-VMPilotUplinkAdapter
+    if (-not $nic) {
+        [void](Show-VMPilotDialog -Title 'No network adapter' -Owner $Owner -Width 520 `
+            -Message ("$Intro`n`nVM-Pilot couldn't find a connected network adapter to share with VMs. Connect this PC to a network, or create a switch in Hyper-V Manager.".Trim()))
+        return $null
+    }
+    $msg = ("$Intro`n`n" +
+            "VM-Pilot will create an External switch named '$name' on $($nic.Name) ($($nic.InterfaceDescription)), so VMs reach the internet through your network.`n`n" +
+            "This PC's network drops for a few seconds while Hyper-V moves the adapter onto the switch. Let any upload or call finish first.").Trim()
+    $ans = Show-VMPilotDialog -Title 'Create a network switch?' -Message $msg -Owner $Owner -Width 540 `
+               -PrimaryText 'CREATE SWITCH' -SecondaryText $DeclineText
+    if ($ans -ne 'Primary') { return $null }
+
+    # Errors go to stderr as plain text, and progress is off: with its
+    # streams redirected, Windows PowerShell writes progress and errors to
+    # stderr as CLIXML, which is unreadable in the dialog.
+    $cmd = "`$ProgressPreference = 'SilentlyContinue'; try { New-VMSwitch -Name '$($name -replace "'", "''")' -NetAdapterName '$($nic.Name -replace "'", "''")' -AllowManagementOS `$true -ErrorAction Stop | Out-Null } " +
+           "catch { [Console]::Error.WriteLine(`$_.Exception.Message); exit 1 }"
+    $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cmd))
+    $r = Invoke-ProcessWithProgress -Title 'Creating network switch' -Owner $Owner `
+             -Message "Creating '$name' on $($nic.Name). The network drops for a few seconds." `
+             -FilePath (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+             -Arguments "-NoProfile -NonInteractive -EncodedCommand $enc"
+    if (-not $r -or -not $r.Success) {
+        [void](Show-VMPilotDialog -Title 'Switch not created' -Owner $Owner -Width 620 `
+            -Message 'Hyper-V could not create the switch. Its output is below.' `
+            -Detail $(if ($r) { $r.Error } else { 'Unknown error.' }))
+        return $null
+    }
+    $name
 }
 
 switch (Test-HyperVState) {
@@ -1046,6 +1104,23 @@ $script:ImportScriptName = 'Get-WindowsAutopilotImportGUICommunity'
 $script:ImportBatInVM    = 'import.bat'   # lands at C:\import.bat
 $script:CollectScriptInVM    = 'VMPilotCollect.ps1'                      # Offline: lands at C:\<this>, called by SetupComplete.cmd
 $script:IntuneAutopilotUrl   = 'https://intune.microsoft.com/#view/Microsoft_Intune_Enrollment/AutopilotDevices.ReactView/filterOnManualRemediationRequired~/false'
+
+# --- Network switch check -------------------------------------------------
+# Runs after the Hyper-V check, in the same spirit: silent when a switch can
+# reach the internet (Default Switch, an External one, or the one picked in
+# Settings), otherwise offer to create an External switch. NOT NOW carries
+# on; a run then stops with a pointer to Settings. If Hyper-V can't be
+# queried at all, skip quietly and let the run report it.
+try {
+    $launchSwitches = @(Get-VMPilotSwitches)
+    if (-not (Resolve-VMPilotSwitch -Preferred $script:Settings.Switch -Switches $launchSwitches)) {
+        $why = if ($launchSwitches) { "None of this PC's Hyper-V switches can reach the internet: $(@($launchSwitches.Label) -join ', ')." }
+               else { "This PC has no Hyper-V network switch." }
+        $new = New-VMPilotExternalSwitchInteractive -DeclineText 'NOT NOW' `
+                   -Intro "$why VMs need the internet for AutoPilot. You can also choose a switch later in Settings."
+        if ($new) { $script:Settings.Switch = $new; Save-VMPilotSettings $script:Settings }
+    }
+} catch { }
 
 # --- XAML -----------------------------------------------------------------
 $xaml = @"
@@ -2066,6 +2141,16 @@ function Start-Workflow {
         return
     }
 
+    # Network: the switch picked in Settings, else Default Switch, else the
+    # first External one. Checked before any parent build, so a run never
+    # gets 20 minutes in only to stop here.
+    $switches = @(); try { $switches = @(Get-VMPilotSwitches) } catch { }
+    $vmSwitch = Resolve-VMPilotSwitch -Preferred $script:Settings.Switch -Switches $switches
+    if (-not $vmSwitch) {
+        Set-Result -Text 'No network switch can reach the internet. Choose or create one in Settings (the gear, top right).' -Color '#F03A47'
+        return
+    }
+
     # If no cached parent VHDX exists yet, send the user through the guided
     # "Get Windows 11 Install Media" wizard (download the ISO from Microsoft's
     # official page, then build the VHDX from it). The wizard is modal and
@@ -2107,6 +2192,7 @@ function Start-Workflow {
         VMName              = $vmName
         CpuCount            = $cpu
         RamGB               = $ramGB
+        SwitchName          = $vmSwitch.Name
         Online              = $online
         CollectIdentifier   = $collectId
         GroupTag            = $groupTag
@@ -2251,10 +2337,11 @@ function Start-Workflow {
             }
             if (-not (Test-Path $VMPath)) { New-Item -Path $VMPath -ItemType Directory -Force | Out-Null }
 
-            $sw = Get-VMSwitch | Where-Object Name -eq 'Default Switch' | Select-Object -First 1
-            if (-not $sw) { $sw = Get-VMSwitch | Select-Object -First 1 }
+            # Chosen on the UI thread (Resolve-VMPilotSwitch); it could only
+            # be missing if someone deleted it in the last few seconds.
+            $sw = Get-VMSwitch -Name $SwitchName -ErrorAction SilentlyContinue | Select-Object -First 1
             if (-not $sw) {
-                Set-Result -Text 'No Hyper-V virtual switch found. Create one in Hyper-V Manager first.' -Color '#F03A47'
+                Set-Result -Text "Network switch '$SwitchName' no longer exists. Choose another in Settings." -Color '#F03A47'
                 Restore-Button
                 return
             }
@@ -2950,6 +3037,18 @@ function Show-SettingsDialog {
     <TextBlock Style="{StaticResource HintText}" Margin="26,2,0,0"
                Text="When VM-Pilot opens, it checks Microsoft's media catalog and marks a parent built from older media as Update available. Microsoft only refreshes the newest release."/>
 
+    <TextBlock Text="NETWORK SWITCH" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="8"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <ComboBox x:Name="SwitchBox" Grid.Column="0"/>
+      <Button x:Name="BtnNewSwitch" Grid.Column="2" Content="CREATE…" Style="{StaticResource SecondaryButton}" MinWidth="100"/>
+    </Grid>
+    <TextBlock x:Name="SwitchHint" Style="{StaticResource HintText}" Margin="2,6,0,0"/>
+
     <TextBlock Text="STORAGE" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
     <Border Style="{StaticResource Card}">
       <TextBlock x:Name="StorageText" FontSize="12" Foreground="#C0C0C0" TextWrapping="Wrap" Text="Calculating…"/>
@@ -2989,6 +3088,58 @@ function Show-SettingsDialog {
         if ($script:Settings.CheckForUpdates) { Start-UpdateCheck }
     })
 
+    # Network switch: every switch labelled by kind, the one new VMs will use
+    # selected. Picking one saves it at once, like the checkboxes.
+    $switchBox  = $dlg.FindName('SwitchBox')
+    $switchHint = $dlg.FindName('SwitchHint')
+    $swState    = @{ Filling = $false }
+    $showSwitchHint = {
+        $s = if ($switchBox.SelectedItem) { $switchBox.SelectedItem.Tag }
+        if (-not $s) {
+            $switchHint.Foreground = '#E3B341'
+            $switchHint.Text = 'No switch can reach the internet, so VMs can''t enroll. CREATE… makes an External switch on this PC''s network adapter.'
+            return
+        }
+        $switchHint.Foreground = if ($s.Internet) { '#909090' } else { '#E3B341' }
+        $switchHint.Text = switch ($s.Kind) {
+            'NAT'      { 'Shares this PC''s connection through NAT. Right for most networks, including Wi-Fi and VPN.' }
+            'External' { 'VMs join your physical network and get their own address from it. Use when NAT is blocked or VMs must reach on-premises servers.' }
+            'Internal' { 'Host and VMs only. VMs reach the internet only if NAT has been set up for this switch; otherwise AutoPilot fails.' }
+            default    { 'Isolated: VMs can''t reach this PC or the internet, so AutoPilot fails.' }
+        }
+    }
+    $fillSwitches = {
+        $swState.Filling = $true
+        $switchBox.Items.Clear()
+        $list = @(); try { $list = @(Get-VMPilotSwitches) } catch { }
+        foreach ($s in $list) {
+            $item = New-Object System.Windows.Controls.ComboBoxItem
+            $item.Content = $s.Label; $item.Tag = $s
+            [void]$switchBox.Items.Add($item)
+        }
+        $cur = Resolve-VMPilotSwitch -Preferred $script:Settings.Switch -Switches $list
+        $switchBox.SelectedItem = if ($cur) { @($switchBox.Items) | Where-Object { $_.Tag.Name -eq $cur.Name } | Select-Object -First 1 }
+        $swState.Filling = $false
+        & $showSwitchHint
+    }
+    $switchBox.Add_SelectionChanged({
+        if ($swState.Filling) { return }
+        if ($switchBox.SelectedItem) {
+            $script:Settings.Switch = $switchBox.SelectedItem.Tag.Name
+            Save-VMPilotSettings $script:Settings
+        }
+        & $showSwitchHint
+    })
+    $dlg.FindName('BtnNewSwitch').Add_Click({
+        $new = New-VMPilotExternalSwitchInteractive -Owner $dlg
+        if ($new) {
+            $script:Settings.Switch = $new
+            Save-VMPilotSettings $script:Settings
+            & $fillSwitches
+        }
+    })
+    & $fillSwitches
+
     $showStorage = {
         $inv = @(Get-VMPilotInventory)
         $storage.Text = ($inv | Where-Object { $_.Key -ne 'Settings' } | ForEach-Object {
@@ -3005,6 +3156,7 @@ function Show-SettingsDialog {
             $chkUpdates.IsChecked  = [bool]$script:Settings.CheckForUpdates
             $script:UpdateStateCache = @{}
             Update-ReleaseStatus
+            & $fillSwitches
             & $showStorage
         }
     })
