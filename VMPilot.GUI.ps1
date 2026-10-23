@@ -2370,6 +2370,11 @@ function Start-Workflow {
                 Set-VM -VMName $VMName -ProcessorCount $CpuCount -AutomaticCheckpointsEnabled $false `
                        -AutomaticStartAction Nothing -AutomaticStopAction ShutDown `
                        -Notes "$VMTag ($([IO.Path]::GetFileName($BootSource)), $((Get-Date).ToString('yyyy-MM-dd')))" -ErrorAction Stop
+                # Dynamic memory, but bounded: New-VM leaves it on with a
+                # 0.5 GB floor and a 1 TB ceiling. Never past the RAM slider,
+                # and never under 2 GB so Windows isn't starved while idle.
+                Set-VMMemory -VMName $VMName -DynamicMemoryEnabled $true -MinimumBytes 2GB `
+                             -StartupBytes ([int64]$RamGB * 1GB) -MaximumBytes ([int64]$RamGB * 1GB) -ErrorAction Stop
                 Set-VMVideo -VMName $VMName -ResolutionType Single -HorizontalResolution 1920 -VerticalResolution 1080 -ErrorAction Stop
                 Enable-VMIntegrationService -VMName $VMName -Name 'Guest Service Interface' -ErrorAction Stop
                 Set-VMProcessor -VMName $VMName -ExposeVirtualizationExtensions $true -ErrorAction Stop
