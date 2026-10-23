@@ -192,8 +192,8 @@ above.
 | **LANGUAGE**                           | Windows display language for the VM, from the 38 Microsoft publishes. The list is read from Microsoft's catalog. Defaults to English (United States). |
 | **WINDOWS RELEASE** — Win11 26H2 / 25H2 / 24H2, Win10 22H2 | Release the VM is built from. Each release + language has its own cached parent VHDX (see [Parent VHDX names](#parent-vhdx-names)) and they coexist, so switching is free once built. The dot underneath shows whether the selected parent exists. Defaults to Win11 25H2. Win10 22H2 is the final Windows 10 release; see [Release support](#release-support). |
 | **VM NAME**                            | Hyper-V VM name. Must not collide with an existing VM.                   |
-| **CPU CORES** — 1 / 2 / 4              | Defaults to 2. Bump to 4 for faster boot.                                 |
-| **RAM (GB)** — 4 / 8 / 16              | Defaults to 4. Bump to 8 for faster boot.                                 |
+| **CPU CORES** — slider                 | 1 up to the host's logical cores, in steps of 1. Defaults to 2. Bump to 4 for faster boot. |
+| **RAM** — slider                       | 4 GB (the Windows 11 minimum) up to the host's RAM less 2 GB, in steps of 1 GB. Defaults to 4. Bump to 8 for faster boot. |
 | **GROUP TAG** *(Offline only)*         | Optional. Adds a `Group Tag` column to the CSV. Leave blank to omit.   |
 | **COLLECT HWID** / **COLLECT & UPLOAD** | Label changes with mode. Kicks off the run.                            |
 | **OPEN AUTOPILOT** *(bottom-left)*     | Launches the Intune AutoPilot Devices page in your default browser.    |
@@ -372,6 +372,8 @@ immediately, per user, to `%APPDATA%\VM-Pilot\settings.json`.
 
 - **Remember my last choices** *(on by default)*: release, language, mode,
   CPU, RAM and AutoPilot version are restored the next time VM-Pilot opens.
+  A saved CPU or RAM value beyond this host's range opens at the slider's
+  limit.
 - **Check for newer Windows builds** *(on by default)*: see below.
 - **Storage**: how many VMs, parents, media files, catalogs and CSVs VM-Pilot
   has on this PC, and how much space they use.
