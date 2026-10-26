@@ -62,7 +62,9 @@ param(
     # Deliberately not ValidateSet'd here -- Microsoft's catalog owns the
     # authoritative list, and a miss reports every language it does carry.
     [string]$OSLanguage = 'en-us',
-    [int]   $SizeGB   = 64,
+    # Maximum size of the dynamic VHDX; VMs built on it inherit this. Applied
+    # Windows takes about 20 GB, so 30 is the floor that leaves room to update.
+    [ValidateRange(30, 50)] [int]$SizeGB = 50,
     [string]$WorkDir  = 'C:\Tools\WinVHDX',
     [string]$OutVhdx  = "C:\VMs\Win11-$Release.vhdx",
     # Pre-supplied media. If provided, skips the download entirely and

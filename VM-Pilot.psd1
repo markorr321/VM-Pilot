@@ -101,6 +101,9 @@
   switch can reach the internet, VM-Pilot offers to create an External
   switch on the host's uplink adapter, after warning about the brief
   network drop.
+- Disk size slider in the build wizard (30-50 GB, default 50, remembered).
+  Sets the parent VHDX's maximum size, which its VMs inherit. Was a fixed
+  64 GB.
 - Superseded media is deleted after a successful build that replaces it.
 - RESET VM-PILOT (in Settings) removes everything VM-Pilot created, by
   category with sizes, after an "Are you sure?" confirmation. Collected CSVs

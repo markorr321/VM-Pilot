@@ -1822,11 +1822,22 @@ function Show-Win11IsoWizard {
       </StackPanel>
     </Border>
 
-    <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,8">
-      <Button x:Name="BtnBuild" Content="$buildLabel" Width="200" Height="40"
-              Style="{StaticResource SuccessButton}"/>
-      <Button x:Name="BtnUseIso" Content="USE EXISTING ISO" Width="190" Height="40" Margin="10,0,0,0"
-              Style="{StaticResource PrimaryButtonSmall}"/>
+    <StackPanel Grid.Row="3" Margin="0,0,0,8">
+      <!-- Maximum size of the parent VHDX; every VM built on it inherits it.
+           The disk is dynamic, so it only takes up what Windows writes. -->
+      <Grid>
+        <TextBlock Text="DISK SIZE" Style="{StaticResource FieldLabel}"/>
+        <TextBlock Text="{Binding Value, ElementName=DiskSlider, StringFormat='{}{0:0} GB'}" Style="{StaticResource FieldValue}"/>
+      </Grid>
+      <Slider x:Name="DiskSlider" Minimum="30" Maximum="50" Value="50" Style="{StaticResource ValueSlider}"/>
+      <TextBlock Style="{StaticResource HintText}" Margin="0,2,0,16"
+                 Text="The largest each VM's disk can grow. It only uses the space Windows actually writes, typically 20-25 GB."/>
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="BtnBuild" Content="$buildLabel" Width="200" Height="40"
+                Style="{StaticResource SuccessButton}"/>
+        <Button x:Name="BtnUseIso" Content="USE EXISTING ISO" Width="190" Height="40" Margin="10,0,0,0"
+                Style="{StaticResource PrimaryButtonSmall}"/>
+      </StackPanel>
     </StackPanel>
 
     <StackPanel Grid.Row="4" Margin="0,8,0,0">
@@ -1851,6 +1862,10 @@ function Show-Win11IsoWizard {
     $btnClose  = $dlg.FindName('BtnClose')
     $wizStatus = $dlg.FindName('WizStatus')
     $wizBar    = $dlg.FindName('WizBar')
+    $diskSlider = $dlg.FindName('DiskSlider')
+    # The slider clamps a saved value outside 30-50.
+    $n = 0
+    if ([int]::TryParse("$($script:Settings.DiskGB)", [ref]$n)) { $diskSlider.Value = $n }
 
     # Guard: if this release's parent VHDX already exists, warn BEFORE anything
     # expensive — ahead of the multi-GB download on one path and ahead of the
@@ -1916,6 +1931,10 @@ function Show-Win11IsoWizard {
         # Lock the UI while building; a mid-build close would orphan the runspace.
         $btnBuild.IsEnabled  = $false; $btnBuild.Content = 'BUILDING…'
         $btnUseIso.IsEnabled = $false; $btnClose.IsEnabled = $false
+        $diskSlider.IsEnabled = $false
+        $sizeGB = [int]$diskSlider.Value
+        $script:Settings.DiskGB = $sizeGB
+        Save-VMPilotSettings $script:Settings
         $wizStatus.Visibility = 'Visible'; $wizStatus.Foreground = '#C0C0C0'
         $wizStatus.Text = if ($IsoPath) { 'Starting build…' } else { 'Preparing download…' }
         $wizBar.Visibility = 'Visible'; $wizBar.IsIndeterminate = $true
@@ -1956,6 +1975,8 @@ function Show-Win11IsoWizard {
             BuildBtn      = $btnBuild
             UseIsoBtn     = $btnUseIso
             CloseBtn      = $btnClose
+            DiskSlider    = $diskSlider
+            SizeGB        = $sizeGB
             BuilderScript = $script:BuilderScript
             IsoPath       = $IsoPath
             Release       = $Release
@@ -1999,6 +2020,7 @@ function Show-Win11IsoWizard {
                         # Failure: keep the wizard open so the user can read the
                         # error and retry the build.
                         $UseIsoBtn.IsEnabled = $true
+                        $DiskSlider.IsEnabled = $true
                         $BuildBtn.Content    = 'DOWNLOAD & BUILD'
                         $BuildBtn.IsEnabled  = $true
                     }
@@ -2022,7 +2044,7 @@ function Show-Win11IsoWizard {
                 # download, and on the supplied-media path it makes the builder
                 # reject an image from the wrong release rather than quietly
                 # writing a VHDX the GUI won't look for. -OSLanguage likewise.
-                $builderArgs = @{ Release = $Release; OSLanguage = $Language }
+                $builderArgs = @{ Release = $Release; OSLanguage = $Language; SizeGB = $SizeGB }
                 if ($IsoPath) { $builderArgs['IsoPath'] = $IsoPath }
 
                 & $BuilderScript @builderArgs *>&1 | ForEach-Object {

@@ -44,6 +44,9 @@ $VMPilotDefaultSettings = [ordered]@{
     # Hyper-V switch new VMs connect to; empty = pick automatically
     # (Resolve-VMPilotSwitch). Saved whatever RememberLastChoices says.
     Switch    = ''
+    # Parent VHDX size from the build wizard (30-50 GB); every VM built on
+    # that parent inherits it. Saved whatever RememberLastChoices says.
+    DiskGB    = 50
 }
 
 function Get-VMPilotSettings {

@@ -246,6 +246,11 @@ The green **SETUP** button is an on-demand alternative to the auto-triggered
 build dialog — useful for pre-building a parent VHDX ahead of time.
 
 1. Click **SETUP** → the **Get Windows Install Media** wizard opens.
+   Optionally set **DISK SIZE** (30–50 GB, default 50): the largest the
+   parent VHDX, and every VM built on it, can grow. The disk is dynamic, so
+   it only uses what Windows writes (typically 20–25 GB). The value is
+   remembered for the next build; to change it on an existing parent,
+   rebuild it.
 2. Click **DOWNLOAD & BUILD** and watch the live status: *Resolving media
    from Microsoft… → Downloading… NN% (n / n MB) → Verifying download
    (SHA256)… → Detected Win11 25H2 (en-us, build 26200) → Applying Windows
