@@ -34,7 +34,8 @@ small differencing disk on top of it.
    ![Install media wizard](images/02-setup-wizard.png)
 
 3. Click **DOWNLOAD & BUILD**. VM-Pilot finds the official media in
-   Microsoft's catalog and downloads it (about 4–6 GB).
+   Microsoft's catalog and downloads it (about 4–6 GB). If the download is
+   already cached from an earlier build, it's verified and reused instead.
 
    ![Downloading media](images/03-build-download.png)
 
@@ -122,15 +123,16 @@ account.
 
    ![Profile assigned](images/27-online-assigned.png)
 
-9. Back at OOBE, Autopilot picks up the profile and enrolls the device. The
-   Enrollment Status Page shows your organization's setup.
+9. Back at OOBE, Autopilot picks up the profile and shows your
+   organization's sign-in page.
 
-   ![Autopilot enrollment](images/28-online-enroll.png)
+   ![Autopilot sign-in](images/28-online-autopilot.png)
 
-10. The device appears in Intune under **Devices > Windows enrollment >
-    Devices** with the VM's serial.
+10. Sign in as a user to run the enrollment. The Enrollment Status Page shows
+    your organization's setup, and the device appears in Intune under
+    **Devices > Windows enrollment > Devices** with the VM's serial.
 
-    ![Device in Intune](images/29-intune-device.png)
+    ![Enrollment Status Page](images/29-online-esp.png)
 
 For **v2** (Device preparation), the import window posts the device
 identifier instead. Add the device to the Entra group your Device preparation
@@ -138,21 +140,32 @@ policy targets, then reboot the VM to restart OOBE.
 
 ## Retaking the screenshots
 
-The images come from [Capture-Walkthrough.ps1](Capture-Walkthrough.ps1), which
-uses the [PSScreenshot](https://www.powershellgallery.com/packages/PSScreenshot)
-module:
+[Invoke-Walkthrough.ps1](Invoke-Walkthrough.ps1) runs all three sections by
+itself: it launches VM-Pilot, drives the controls through UI Automation,
+answers VM-Pilot's own dialogs, watches the VMs boot and reboot, and saves
+each window as a PNG in `docs/images` with the
+[Screenshot](https://github.com/diecknet/PSScreenshot) module.
 
 ```powershell
-Install-Module PSScreenshot -Scope CurrentUser
-.\docs\Capture-Walkthrough.ps1                 # every step
-.\docs\Capture-Walkthrough.ps1 -From 20        # resume at the Online steps
+git clone https://github.com/diecknet/PSScreenshot C:\Projects\PSScreenshot
+.\docs\Invoke-Walkthrough.ps1                        # build + Offline + Online
+.\docs\Invoke-Walkthrough.ps1 -SkipBuild -SkipOffline  # Online only
 ```
 
-Run VM-Pilot elevated in another window. At each step the script says what to
-put on screen; press **Enter**, switch to that window, and it captures the
-primary monitor after a 5-second countdown (`S` skips a step, `Q` quits).
-PSScreenshot only captures the primary monitor, so keep VM-Pilot and
-vmconnect there.
+It asks for elevation, then needs you only in Online mode: the Autopilot
+import tool runs inside the VM, so when it beeps, choose **v1**, start the
+import and sign in there, pressing **4** and **5** in the console at the
+import window and the sign-in page and **Enter** once the upload is running.
+It then waits for the reboot by itself. At the end it offers to capture the
+Enrollment Status Page if you sign in to the VM.
 
-The captures are full-screen. Crop them, and blur tenant names, accounts,
-serials and hashes, before committing.
+Before you run it:
+
+- A full run rebuilds the parent VHDX for 26H2, which **removes every VM
+  built on it**. Use `-SkipBuild` to keep the parent and skip the build
+  screens.
+- It removes and recreates `WALK-OFF` and `WALK-ON`, and leaves `WALK-ON`
+  running.
+- Keep VM-Pilot and vmconnect on the primary monitor.
+- The captures are of just the window, but they still show your tenant name,
+  account, serial and hash. Blur those before committing.
