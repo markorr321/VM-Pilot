@@ -1831,7 +1831,7 @@ function Show-Win11IsoWizard {
       </Grid>
       <Slider x:Name="DiskSlider" Minimum="30" Maximum="50" Value="50" Style="{StaticResource ValueSlider}"/>
       <TextBlock Style="{StaticResource HintText}" Margin="0,2,0,16"
-                 Text="The largest each VM's disk can grow. It only uses the space Windows actually writes, typically 20-25 GB."/>
+                 Text="The most each VM's disk can grow to. It only uses what Windows writes, about 20-25 GB."/>
       <StackPanel Orientation="Horizontal">
         <Button x:Name="BtnBuild" Content="$buildLabel" Width="200" Height="40"
                 Style="{StaticResource SuccessButton}"/>
