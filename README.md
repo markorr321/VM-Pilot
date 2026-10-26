@@ -13,6 +13,9 @@ hashes — either as a CSV on disk (Offline) or imported directly into Intune
 AutoPilot from inside the VM via the `Get-WindowsAutopilotImportGUICommunity`
 GUI, which fronts Andrew Taylor's community script (Online).
 
+New to VM-Pilot? The [walkthrough](docs/WALKTHROUGH.md) shows a parent build,
+an Offline run and an Online run screen by screen.
+
 ## What it does
 
 On first launch, VM-Pilot checks Hyper-V is enabled (and offers to enable
