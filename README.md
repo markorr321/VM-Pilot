@@ -13,7 +13,18 @@ hashes — either as a CSV on disk (Offline) or imported directly into Intune
 AutoPilot from inside the VM via the `Get-WindowsAutopilotImportGUICommunity`
 GUI, which fronts Andrew Taylor's community script (Online).
 
+<p align="center">
+  <img src="docs/images/online-v1-02-vm-created.png" alt="The VM-Pilot main window after a completed Online run" width="420">
+</p>
+
 ## What it does
+
+> **New to VM-Pilot?** The **[walkthrough](docs/walkthrough/)** takes you
+> through setup and your first device screen by screen, for every route:
+> [Offline v1](docs/walkthrough/offline-v1/),
+> [Offline v2](docs/walkthrough/offline-v2/),
+> [Online v1](docs/walkthrough/online-v1/) and
+> [Online v2](docs/walkthrough/online-v2/).
 
 On first launch, VM-Pilot checks Hyper-V is enabled (and offers to enable
 it + reboot if not). Then a single button-click in the host GUI:
