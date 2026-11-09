@@ -10,12 +10,12 @@ hashes and download URLs on Microsoft's delivery network.
 
 ## The files
 
-| File | Release | `-Release` | Hash in the catalog | Rows | Source |
-| ---- | ------- | ---------- | ------------------- | ---- | ------ |
-| `26300.9711.261011-1601.xml` | Windows 11 26H2 | `26H2` | SHA256 | 76 | Fetched from Microsoft |
-| `26200.9457.260913-0221.xml` | Windows 11 25H2 | `25H2` | SHA256 | 76 | David Segura's OSDCloud collection |
-| `26100.4349.250607-1500.xml` | Windows 11 24H2 | `24H2` | SHA1 only | 76 | David Segura's OSDCloud collection |
-| `19045.3803.231204-0204.xml` | Windows 10 22H2 | `Win10-22H2` | SHA1 only | 76 | David Segura's OSDCloud collection |
+| File | Release | `-Release` | Hash in the catalog | Rows |
+| ---- | ------- | ---------- | ------------------- | ---- |
+| `26300.9711.261011-1601.xml` | Windows 11 26H2 | `26H2` | SHA256 | 76 |
+| `26200.9457.260913-0221.xml` | Windows 11 25H2 | `25H2` | SHA256 | 76 |
+| `26100.4349.250607-1500.xml` | Windows 11 24H2 | `24H2` | SHA1 only | 76 |
+| `19045.3803.231204-0204.xml` | Windows 10 22H2 | `Win10-22H2` | SHA1 only | 76 |
 
 76 rows = 38 languages × 2 licensing channels (retail and volume).
 
