@@ -540,6 +540,67 @@ $script:ThemeXaml = @'
       </Setter>
     </Style>
 
+    <!-- Editable dropdown: type a value or pick a recent one. Same look as the
+         ComboBox above, but the border lives on the ComboBox template so it
+         highlights while typing, and the text box is PART_EditableTextBox. -->
+    <Style x:Key="EditableCombo" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+      <Setter Property="IsEditable" Value="True"/>
+      <Setter Property="Cursor" Value="IBeam"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border x:Name="Bd" Background="{StaticResource SurfaceBackground}"
+                      BorderBrush="{StaticResource BorderBrushNormal}" BorderThickness="1"
+                      CornerRadius="6" SnapsToDevicePixels="True"/>
+              <TextBox x:Name="PART_EditableTextBox" Margin="1,1,34,1" Padding="13,0,0,0"
+                       Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center"
+                       Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}"
+                       IsReadOnly="{TemplateBinding IsReadOnly}"/>
+              <ToggleButton x:Name="Toggle" HorizontalAlignment="Right" Width="34" Focusable="False" ClickMode="Press" Cursor="Hand"
+                            IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="Transparent">
+                      <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0"
+                            Data="M 0 0 L 5 5 L 10 0" Stroke="#A8A8A8" StrokeThickness="1.5"/>
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                     IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade">
+                <Border Background="{StaticResource SurfaceBackground}"
+                        BorderBrush="{StaticResource BorderBrushStrong}" BorderThickness="1"
+                        CornerRadius="6" Margin="0,4,0,0" Padding="4"
+                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                  <ScrollViewer>
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BorderBrushStrong}"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsDropDownOpen" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="HasItems" Value="False">
+                <Setter TargetName="Toggle" Property="Visibility" Value="Collapsed"/>
+                <Setter TargetName="PART_EditableTextBox" Property="Margin" Value="1"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Read-only monospaced block: dialog detail, VM lists, command previews.
          Selectable on purpose — the point of showing a path or a serial is that
          the tech can copy it. -->
@@ -1095,7 +1156,6 @@ $script:FilesToCopy        = @('C:\Autopilot CSV Collection\AutoPilotHWID-Collec
 $script:SearchPattern      = 'AutoPilotHWID*'   # Offline v1 — hash CSV
 $script:SearchPatternV2    = 'AutoPilotID*'     # Offline v2 — identifier CSV
 $script:SourceFolder       = 'HWID'
-$script:DestinationPath    = 'C:\Autopilot CSV Collection'   # holds both v1 hash and v2 identifier CSVs
 # Online mode injects ONE entry point: C:\import.bat. It installs the
 # Get-WindowsAutopilotImportGUICommunity script from PSGallery and runs it —
 # a single self-contained GUI that covers AutoPilot v1 (hardware hash) and v2
@@ -1306,32 +1366,44 @@ $xaml = @"
     <!-- Offline-only fields (toggled by Update-ModeUI). Online mode picks its
          AutoPilot version and group tag inside the VM instead: run import.bat
          at the OOBE Shift+F10 prompt and choose v1 or v2 in that GUI. -->
-    <StackPanel Grid.Row="5" x:Name="OfflinePanel" Margin="0,0,0,18">
-      <TextBlock Text="AUTOPILOT VERSION" Style="{StaticResource FieldLabel}"/>
-      <Grid Margin="0,0,0,14">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="6"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <RadioButton Grid.Column="0" x:Name="ApV1" GroupName="ApVersion" Content="v1 Hash" IsChecked="True" Style="{StaticResource Segment}"/>
-        <RadioButton Grid.Column="2" x:Name="ApV2" GroupName="ApVersion" Content="v2 Identifier" Style="{StaticResource Segment}"/>
-      </Grid>
+    <!-- Version and group tag share a row, like MODE | LANGUAGE: stacked,
+         they pushed the result area below the bottom buttons. -->
+    <Grid Grid.Row="5" x:Name="OfflinePanel" Margin="0,0,0,18">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="20"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="AUTOPILOT VERSION" Style="{StaticResource FieldLabel}"/>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="6"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <RadioButton Grid.Column="0" x:Name="ApV1" GroupName="ApVersion" Content="v1 Hash" IsChecked="True" Style="{StaticResource Segment}"/>
+          <RadioButton Grid.Column="2" x:Name="ApV2" GroupName="ApVersion" Content="v2 Identifier" Style="{StaticResource Segment}"/>
+        </Grid>
+      </StackPanel>
 
       <!-- v1 only: identifier imports have no group tag. -->
-      <StackPanel x:Name="GroupTagPanel">
+      <StackPanel Grid.Column="2" x:Name="GroupTagPanel">
         <TextBlock Text="GROUP TAG (OPTIONAL)" Style="{StaticResource FieldLabel}"/>
-        <TextBox x:Name="GroupTagBox" Text=""/>
+        <!-- Type a tag, or pick one of the recent ones (Settings.GroupTags). -->
+        <ComboBox x:Name="GroupTagBox" Style="{StaticResource EditableCombo}"/>
       </StackPanel>
-    </StackPanel>
+    </Grid>
 
     <!-- Primary button -->
-    <Button Grid.Row="6" x:Name="RunButton" Content="COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,8,0,22"/>
+    <Button Grid.Row="6" x:Name="RunButton" Content="COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,4,0,16"/>
 
     <!-- Divider -->
-    <Border Grid.Row="7" Height="1" Background="#2A2A2A" Margin="0,0,0,22"/>
+    <Border Grid.Row="7" Height="1" Background="#2A2A2A" Margin="0,0,0,16"/>
 
-    <!-- Status + progress (top) + completion/serial (centered) + Cleanup link (bottom) -->
+    <!-- Status + progress (top) + completion/serial (centered) + Cleanup link (bottom).
+         Where the CSV was saved is reported in a popup (Show-CollectedDialog),
+         not here, so this area only has to fit Complete + the serial. -->
     <Grid Grid.Row="8">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -1364,29 +1436,10 @@ $xaml = @"
 
         <!-- DEVICE SERIAL block: shown alongside Complete, auto-copied to clipboard -->
         <StackPanel x:Name="SerialPanel" Visibility="Collapsed" Margin="0,10,0,0">
-          <TextBlock Text="DEVICE SERIAL" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
+          <TextBlock Text="DEVICE SERIAL · COPIED TO CLIPBOARD" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
           <TextBlock x:Name="SerialText" FontSize="14"
                      FontFamily="Cascadia Mono, Consolas, Courier New"
                      Foreground="#FFFFFF" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-          <TextBlock Text="copied to clipboard" FontSize="11"
-                     Foreground="#707070" HorizontalAlignment="Center"
-                     Margin="0,4,0,0" FontStyle="Italic"/>
-        </StackPanel>
-
-        <!-- CSV path: shown after an Offline collect. The .csv on the host holding
-             the AutoPilot hardware hash (v1) or device identifier (v2); the link
-             opens its folder. The label is retitled per version at collect time. -->
-        <StackPanel x:Name="HashPanel" Visibility="Collapsed" Margin="0,10,0,0">
-          <TextBlock x:Name="HashPanelLabel" Text="HARDWARE HASH SAVED TO" Style="{StaticResource FieldLabel}" HorizontalAlignment="Center"/>
-          <TextBlock x:Name="HashPathText" FontSize="11"
-                     FontFamily="Cascadia Mono, Consolas, Courier New"
-                     Foreground="#C0C0C0" HorizontalAlignment="Center" TextAlignment="Center"
-                     TextWrapping="Wrap" Margin="0,4,0,0"/>
-          <TextBlock HorizontalAlignment="Center" Margin="0,5,0,0">
-            <Hyperlink x:Name="HashOpenLink" Foreground="#3F9BFE" TextDecorations="Underline">
-              <Run Text="Open folder"/>
-            </Hyperlink>
-          </TextBlock>
         </StackPanel>
       </StackPanel>
 
@@ -1443,10 +1496,6 @@ $ApV1           = $window.FindName('ApV1')
 $ApV2           = $window.FindName('ApV2')
 $SerialPanel    = $window.FindName('SerialPanel')
 $SerialText     = $window.FindName('SerialText')
-$HashPanel      = $window.FindName('HashPanel')
-$HashPanelLabel = $window.FindName('HashPanelLabel')
-$HashPathText   = $window.FindName('HashPathText')
-$HashOpenLink   = $window.FindName('HashOpenLink')
 $CleanupButton    = $window.FindName('CleanupButton')
 $IntuneButton     = $window.FindName('IntuneButton')
 $IsoWizardButton  = $window.FindName('IsoWizardButton')
@@ -1534,10 +1583,23 @@ function Hide-CompletedIcon {
         $CompletedIcon.Visibility = 'Collapsed'
         $SerialPanel.Visibility   = 'Collapsed'
         $SerialText.Text          = ''
-        $HashPanel.Visibility     = 'Collapsed'
-        $HashPathText.Text        = ''
     })
 }
+function Update-GroupTagList {
+    # Recent tags into the GROUP TAG dropdown, keeping whatever is typed.
+    $text = $GroupTagBox.Text
+    $GroupTagBox.Items.Clear()
+    foreach ($t in @($script:Settings.GroupTags)) { if ($t) { [void]$GroupTagBox.Items.Add("$t") } }
+    $GroupTagBox.Text = $text
+}
+function Add-RecentGroupTag {
+    # Newest first, no duplicates (tags compare case-insensitively), ten kept.
+    param([Parameter(Mandatory)][string]$Tag)
+    $script:Settings.GroupTags = @(@($Tag) + @($script:Settings.GroupTags | Where-Object { $_ -and $_ -ne $Tag }) | Select-Object -First 10)
+    Save-VMPilotSettings $script:Settings
+    Update-GroupTagList
+}
+
 function Show-Serial {
     param([string]$Value)
     if ([string]::IsNullOrWhiteSpace($Value)) { return }
@@ -2142,6 +2204,7 @@ function Show-Win11IsoWizard {
 # --- Workflow runspace ----------------------------------------------------
 $script:Runspace = $null
 $script:PSInst   = $null
+$script:RunTimer = $null
 
 function Start-Workflow {
     $vmName   = $VMNameBox.Text.Trim()
@@ -2151,7 +2214,8 @@ function Start-Workflow {
     # Offline only: v2 collects the device identifier instead of the hash, and
     # ignores the group tag (device preparation has no per-device tag).
     $collectId = (-not $online) -and [bool]$ApV2.IsChecked
-    $groupTag  = if ($collectId) { '' } else { $GroupTagBox.Text.Trim() }
+    $groupTag  = if ($collectId) { '' } else { "$($GroupTagBox.Text)".Trim() }
+    if ($groupTag -and -not $online) { Add-RecentGroupTag -Tag $groupTag }
     # Each release + language gets its own parent VHDX, so they all coexist
     # and switching between them never rebuilds another one.
     $release    = Get-SelectedRelease
@@ -2197,6 +2261,7 @@ function Start-Workflow {
 
     Hide-CompletedIcon
     $window.Dispatcher.Invoke([Action]{ $ResultText.Visibility = 'Collapsed'; $ResultText.Text = '' })
+    $script:RunResult = [hashtable]::Synchronized(@{ Identifier = $collectId })
     Set-Status -Text 'Starting…'
     $RunButton.IsEnabled    = $false
     $RunButton.Content      = 'WORKING…'
@@ -2228,7 +2293,8 @@ function Start-Workflow {
         SearchPattern   = $script:SearchPattern
         SearchPatternV2 = $script:SearchPatternV2
         SourceFolder    = $script:SourceFolder
-        DestinationPath = $script:DestinationPath
+        DestinationPath = Get-VMPilotExportFolder -Settings $script:Settings
+        RunResult       = $script:RunResult      # workflow -> UI thread: CsvPath once collected
         ImportScriptName     = $script:ImportScriptName
         ImportBatInVM        = $script:ImportBatInVM
         CollectScriptInVM    = $script:CollectScriptInVM
@@ -2238,9 +2304,6 @@ function Start-Workflow {
         CompletedIcon   = $CompletedIcon
         SerialPanel     = $SerialPanel
         SerialText      = $SerialText
-        HashPanel       = $HashPanel
-        HashPanelLabel  = $HashPanelLabel
-        HashPathText    = $HashPathText
         RunButton       = $RunButton
         ActivityBar     = $ActivityBar
         ModeOnline      = $ModeOnline
@@ -2287,15 +2350,6 @@ function Start-Workflow {
                 $SerialText.Text         = $Value
                 $SerialPanel.Visibility  = 'Visible'
                 try { [System.Windows.Clipboard]::SetText($Value) } catch { }
-            })
-        }
-        function Show-HashPath {
-            param([string]$Path)
-            if ([string]::IsNullOrWhiteSpace($Path)) { return }
-            $Window.Dispatcher.Invoke([Action]{
-                $HashPanelLabel.Text   = if ($CollectIdentifier) { 'DEVICE IDENTIFIER SAVED TO' } else { 'HARDWARE HASH SAVED TO' }
-                $HashPathText.Text     = $Path
-                $HashPanel.Visibility  = 'Visible'
             })
         }
         function Restore-Button {
@@ -2558,7 +2612,10 @@ shutdown /s /f /t 5
             try {
                 $vhdFile = Split-Path $vhdPath -Leaf
                 $disk = Get-Disk | Where-Object { $_.Location -like "*$vhdFile*" }
-                $partition = $disk | Get-Partition | Where-Object { $_.Size -gt 50GB } | Select-Object -First 1
+                # Largest partition is the OS volume (same rule as the inject step);
+                # a fixed size floor breaks once the parent disk is 50 GB or smaller.
+                $partition = $disk | Get-Partition | Sort-Object Size -Descending | Select-Object -First 1
+                if (-not $partition) { throw "Could not find the OS partition on $vhdFile." }
                 Add-PartitionAccessPath -InputObject $partition -AccessPath $mountFolder -ErrorAction Stop
                 Start-Sleep -Seconds 1
 
@@ -2598,7 +2655,9 @@ shutdown /s /f /t 5
 
             if ($collected) {
                 if ($script:CollectedSerial) { Show-Serial -Value $script:CollectedSerial }
-                Show-HashPath -Path $destCsv
+                # The UI thread's run timer sees this once the workflow ends and
+                # pops Show-CollectedDialog; that dialog lives in the main runspace.
+                $RunResult.CsvPath = $destCsv
                 Set-Done
             } else {
                 $what = if ($CollectIdentifier) { 'identifier' } else { 'hash' }
@@ -2613,7 +2672,32 @@ shutdown /s /f /t 5
     }
 
     [void]$script:PSInst.AddScript($workflow)
-    [void]$script:PSInst.BeginInvoke()
+    $script:RunAsync = $script:PSInst.BeginInvoke()
+
+    # The workflow runspace can't open a dialog of the main runspace's, so
+    # the UI thread waits for the run to end and reports the CSV itself.
+    $script:RunTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $script:RunTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $script:RunTimer.Add_Tick({
+        if (-not $script:RunAsync.IsCompleted) { return }
+        $script:RunTimer.Stop()
+        if ($script:RunResult.CsvPath) {
+            Show-CollectedDialog -Path $script:RunResult.CsvPath -Identifier:$script:RunResult.Identifier
+        }
+    })
+    $script:RunTimer.Start()
+}
+
+function Show-CollectedDialog {
+    # Where the offline CSV landed; OPEN FOLDER selects it in Explorer.
+    param([Parameter(Mandatory)][string]$Path, [switch]$Identifier)
+    $what   = if ($Identifier) { 'Device identifier' } else { 'Hardware hash' }
+    $answer = Show-VMPilotDialog -Owner $window -Title "$what saved" `
+                  -Message "The CSV is in the export folder, which you can change in Settings." `
+                  -Detail $Path -PrimaryText 'OPEN FOLDER' -SecondaryText 'CLOSE' -Width 560
+    if ($answer -ne 'Primary') { return }
+    if (Test-Path -LiteralPath $Path) { Start-Process explorer.exe "/select,`"$Path`"" }
+    else { Start-Process explorer.exe (Split-Path $Path) }
 }
 
 # --- Wire up + cleanup ----------------------------------------------------
@@ -3076,6 +3160,23 @@ function Show-SettingsDialog {
     </Grid>
     <TextBlock x:Name="SwitchHint" Style="{StaticResource HintText}" Margin="2,6,0,0"/>
 
+    <TextBlock Text="EXPORT FOLDER" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
+    <Grid>
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="8"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <!-- Height and text inset match SwitchBox above, so the two rows line up.
+           The themed TextBox applies Padding twice (content host margin, then
+           inside the host) plus 2px, so 5 lands the text at SwitchBox's 14. -->
+      <TextBox x:Name="ExportBox" Grid.Column="0" IsReadOnly="True"
+               Height="40" Padding="5,0" VerticalContentAlignment="Center"/>
+      <Button x:Name="BtnExport" Grid.Column="2" Content="BROWSE…" Style="{StaticResource SecondaryButton}" MinWidth="100"/>
+    </Grid>
+    <TextBlock Style="{StaticResource HintText}" Margin="2,6,0,0"
+               Text="Offline collection saves the hash or identifier CSV here."/>
+
     <TextBlock Text="STORAGE" Style="{StaticResource FieldLabel}" Margin="2,22,0,8"/>
     <Border Style="{StaticResource Card}">
       <TextBlock x:Name="StorageText" FontSize="12" Foreground="#C0C0C0" TextWrapping="Wrap" Text="Calculating…"/>
@@ -3167,6 +3268,23 @@ function Show-SettingsDialog {
     })
     & $fillSwitches
 
+    # Export folder: picked with the folder browser, saved at once.
+    $exportBox = $dlg.FindName('ExportBox')
+    $exportBox.Text = Get-VMPilotExportFolder -Settings $script:Settings
+    $dlg.FindName('BtnExport').Add_Click({
+        Add-Type -AssemblyName System.Windows.Forms
+        $fb = New-Object System.Windows.Forms.FolderBrowserDialog
+        $fb.Description = 'Folder for collected hash and identifier CSVs'
+        $fb.ShowNewFolderButton = $true
+        if (Test-Path -LiteralPath $exportBox.Text -PathType Container) { $fb.SelectedPath = $exportBox.Text }
+        if ($fb.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            $script:Settings.ExportFolder = $fb.SelectedPath
+            Save-VMPilotSettings $script:Settings
+            $exportBox.Text = $fb.SelectedPath
+            & $showStorage
+        }
+    })
+
     $showStorage = {
         $inv = @(Get-VMPilotInventory)
         $storage.Text = ($inv | Where-Object { $_.Key -ne 'Settings' } | ForEach-Object {
@@ -3181,6 +3299,8 @@ function Show-SettingsDialog {
             $script:Settings = Get-VMPilotSettings
             $chkRemember.IsChecked = [bool]$script:Settings.RememberLastChoices
             $chkUpdates.IsChecked  = [bool]$script:Settings.CheckForUpdates
+            $exportBox.Text        = Get-VMPilotExportFolder -Settings $script:Settings
+            Update-GroupTagList
             $script:UpdateStateCache = @{}
             Update-ReleaseStatus
             & $fillSwitches
@@ -3209,15 +3329,6 @@ $LanguageBox.Add_SelectionChanged({ if (-not $script:UpdatingLanguages) { Update
 # have just built the parent this line reports on.
 $IsoWizardButton.Add_Click({ Show-Win11IsoWizard; $script:UpdateStateCache = @{}; Update-ReleaseStatus })
 
-# "Open folder" under the saved hardware-hash path: select the .csv in Explorer.
-# The path lives in the shared HashPathText element (set from the workflow
-# runspace), so read it from there rather than a cross-runspace variable.
-$HashOpenLink.Add_Click({
-    $p = $HashPathText.Text
-    if ($p -and (Test-Path $p)) { Start-Process explorer.exe "/select,`"$p`"" }
-    elseif ($p) { Start-Process explorer.exe (Split-Path $p) }
-})
-
 # Open Intune AutoPilot devices page in the default browser
 $IntuneButton.Add_Click({
     try { Start-Process $script:IntuneAutopilotUrl -ErrorAction Stop }
@@ -3229,6 +3340,7 @@ $ExitButton.Add_Click({ $window.Close() })
 
 $window.Add_Closing({
     if ($script:HostTimer) { $script:HostTimer.Stop() }
+    if ($script:RunTimer)  { $script:RunTimer.Stop() }
     Save-CurrentChoices
     if ($script:PSInst)   { try { $script:PSInst.Stop() | Out-Null; $script:PSInst.Dispose() } catch { } }
     if ($script:Runspace) { try { $script:Runspace.Close(); $script:Runspace.Dispose() } catch { } }
@@ -3238,6 +3350,7 @@ $window.Add_Closing({
 # window is shown, so the first frame already tells the user which release is
 # selected and whether its parent VHDX exists.
 Restore-SavedChoices
+Update-GroupTagList
 Update-LanguageList -Prefer $(if ($script:Settings.RememberLastChoices) { "$($script:Settings.Language)" })
 Update-ReleaseStatus
 # Background catalog refresh; redraws the status if a parent is now outdated.

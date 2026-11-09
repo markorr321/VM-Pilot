@@ -13,9 +13,6 @@ hashes — either as a CSV on disk (Offline) or imported directly into Intune
 AutoPilot from inside the VM via the `Get-WindowsAutopilotImportGUICommunity`
 GUI, which fronts Andrew Taylor's community script (Online).
 
-New to VM-Pilot? The [walkthrough](docs/WALKTHROUGH.md) shows a parent build,
-an Offline run and an Online run screen by screen.
-
 ## What it does
 
 On first launch, VM-Pilot checks Hyper-V is enabled (and offers to enable
@@ -57,7 +54,8 @@ from WMI only, so neither needs network access inside the VM.
 - VM self-shuts-down via `shutdown /s /f /t 5`.
 - Host polls for VM `Off`, mounts the child VHDX read-only via a folder
   access path (avoids Windows auto-opening Explorer), copies the newest
-  matching CSV to `C:\Autopilot CSV Collection\`, dismounts, restarts the VM.
+  matching CSV to the export folder (**Settings → Export folder**,
+  `C:\Autopilot CSV Collection\` by default), dismounts, restarts the VM.
 
 ### Online mode (Intune AutoPilot import)
 
@@ -96,13 +94,14 @@ from WMI only, so neither needs network access inside the VM.
 | `VM-Pilot.psd1`               | PowerShell module manifest. Identity, exports, PSGallery metadata. |
 | `VM-Pilot.psm1`               | Module entry. Exposes the `Start-VMPilot` cmdlet. |
 | `VMPilot.GUI.ps1`             | The host WPF GUI. Dark theme, segmented controls, status + progress + completion. Every window (main, prompts, VM Cleanup, ISO wizard) is built from one shared ResourceDictionary — see [Theme](#theme). |
-| `Get-Win11VHDX.ps1`           | Builder. Downloads Windows 11 media from Microsoft (resolved from Microsoft's own media catalog), hash-verifies it, and DISM-applies it to a GPT/UEFI VHDX. Accepts `-IsoPath` / `-PickIso` to use your own media instead. Auto-names the VHDX after the release detected inside the image when `-OutVhdx` isn't pinned, and refuses to overwrite a parent any VM still depends on. |
+| `Get-Win11VHDX.ps1`           | Builder. Downloads Windows 11 or 10 media from Microsoft (resolved from Microsoft's own media catalog), hash-verifies it, and DISM-applies it to a GPT/UEFI VHDX. Accepts `-IsoPath` / `-PickIso` to use your own media instead. Auto-names the VHDX after the release detected inside the image when `-OutVhdx` isn't pinned, and refuses to overwrite a parent any VM still depends on. |
 | `VMPilotMediaCatalog.ps1`     | Media resolver, dot-sourced by the builder. Fetches Microsoft's current `products.xml` catalog from the Update Metadata Service (size + SHA256 verified), caches it under `C:\Tools\WinVHDX\catalogs`, and looks up the ESD for a release / channel / language. See [Media catalog](#media-catalog). |
 | `catalogs\`                   | Trimmed snapshots of Microsoft's catalog, one per release (`<build>.<ubr>.<stamp>.xml`), so releases Microsoft's service no longer returns still resolve. |
 | `VMPilotCollect.ps1`          | Offline: runs inside the VM at specialize. Writes the v1 hash CSV (optional Group Tag column) or, with `-Identifier`, the v2 `Manufacturer,Model,Serial` CSV. |
 | `Invoke-VMPilotCloudCleanup.ps1` | Runner behind the VM Cleanup dialog's **Also remove tenant records** option. Hands the VMs' BIOS serials to the `AutopilotCleanup` module's `Invoke-AutopilotCleanup` in a PowerShell 7 window — see [Removing tenant records](#removing-tenant-records-cleanup-vms). `-Preview` resolves and reports without deleting. |
 | `VMPilotState.ps1`            | Shared by the GUI, builder and reset script: settings (`%APPDATA%\VM-Pilot\settings.json`), parent build records, which VMs are VM-Pilot's, the reset inventory, and the update check. |
-| `Reset-VMPilot.ps1`           | Command-line twin of **Settings → RESET VM-PILOT**: removes VM-Pilot's VMs, parents, settings and legacy cache (plus media and catalogs with `-ResetISO`). See [Resetting state](#resetting-state). |
+| `Reset-VMPilot.ps1`           | Command-line twin of **Settings → RESET VM-PILOT**: removes VM-Pilot's VMs, parents, settings and legacy cache (plus media and catalogs with `-ResetISO`, collected CSVs with `-IncludeCsv`). See [Resetting state](#resetting-state). |
+| `CHANGELOG.md`                | What changed in each release.                                                 |
 | `LICENSE`                     | MIT.                                                                          |
 | `README.md`                   | This file.                                                                    |
 
@@ -110,9 +109,8 @@ from WMI only, so neither needs network access inside the VM.
 
 - **Windows 10/11 host** with the Hyper-V role and Hyper-V Manager installed.
 - **Administrator** rights (the launcher auto-elevates via UAC).
-- **PowerShell 7+** (`pwsh.exe`) preferred; **Windows PowerShell 5.1**
-  (`powershell.exe`) also supported. See the [PowerShell 5.1 vs 7](#powershell-51-vs-7)
-  note below.
+- **PowerShell 7+** (`pwsh.exe`). Windows PowerShell 5.1 can't load the
+  module; see [PowerShell 7 only](#powershell-7-only).
 - **Parent VHDX** — built automatically on first use, one per Windows release
   and language (see [Parent VHDX names](#parent-vhdx-names)). When none exists
   for the **WINDOWS RELEASE** and **LANGUAGE** selected, the GUI opens the
@@ -131,7 +129,7 @@ from WMI only, so neither needs network access inside the VM.
   pre-build a parent VHDX. Each parent is built once and reused, and parents
   for every release and language coexist — switching **WINDOWS RELEASE** or
   **LANGUAGE** never rebuilds another.
-- **Internet** — once at first build to download the Windows 11 media,
+- **Internet** — once per release and language to download the Windows media,
   and from inside the VM during Online enrollment so it can
   reach Microsoft Graph.
 - **Intune admin account** (Online mode only) with consent for
@@ -159,7 +157,7 @@ hardware hash, unactivated Windows is what Microsoft offers for exactly this
 kind of usage. For longer-lived VMs or production deployments, apply a key
 per your normal licensing agreement (retail, OEM, volume, MSDN, etc.).
 
-**Do not** publish or share the cached `Win11-*.vhdx` files this tool
+**Do not** publish or share the cached `Win11-*.vhdx` / `Win10-*.vhdx` files this tool
 generates — they contain a Microsoft Windows installation and redistributing
 them is a EULA violation. They are gitignored for that reason.
 
@@ -200,20 +198,21 @@ above.
 | **CPU CORES** — slider                 | 1 up to the host's logical cores, in steps of 1. Defaults to 2. Bump to 4 for faster boot. |
 | **RAM** — slider                       | 4 GB (the Windows 11 minimum) up to the host's RAM less 2 GB, in steps of 1 GB. Defaults to 4. Bump to 8 for faster boot. The VM uses dynamic memory: it starts with this amount, never grows past it, and gives unused RAM back to the host down to 2 GB. |
 | **Memory / Disk** — under the sliders  | The host's free memory and free space on the drive holding `C:\VMs`, refreshed every 5 seconds. Amber when the RAM setting is more than the host has free, when the host has under 16 GB in total, or when the drive has under ~10 GB (a new VM) or ~30 GB (a parent still to build). VM-Pilot asks before a run or build that won't fit; you can continue anyway. |
-| **GROUP TAG** *(Offline only)*         | Optional. Adds a `Group Tag` column to the CSV. Leave blank to omit.   |
+| **AUTOPILOT VERSION** — v1 Hash / v2 Identifier *(Offline only)* | What the CSV holds: the v1 hardware hash, or the v2 device identifier. See [Offline mode](#offline-mode-csv). Defaults to v1. |
+| **GROUP TAG** *(Offline only)*         | Optional, v1 only. Adds a `Group Tag` column to the CSV; leave blank to omit. Type a tag or pick one of the last 10 you used from the dropdown. |
 | **COLLECT HWID** / **COLLECT & UPLOAD** | Label changes with mode. Kicks off the run.                            |
 | **OPEN AUTOPILOT** *(bottom-left)*     | Launches the Intune AutoPilot Devices page in your default browser.    |
 | **SETUP** *(bottom, green)*            | Opens the **Get Windows Install Media** wizard for the selected release and language: **DOWNLOAD & BUILD** pulls official media from Microsoft and builds the parent VHDX end to end (live download + apply percentages, auto-named by the release inside the image); **USE EXISTING ISO** does the same from media you already have. Warns first if a parent VHDX already exists or a VM depends on it. |
 | **CLEANUP VMs** *(bottom-right, red)*  | Opens a dialog listing every Hyper-V VM with per-row checkboxes plus Remove Selected / Remove All buttons. Each removal stops the VM, deletes it, and wipes its `C:\VMs\<name>` folder. An optional **Also remove records from Intune / Autopilot / Entra ID** checkbox additionally offboards each removed VM's cloud identity (records-only, keyed on BIOS serial) — see [Removing tenant records](#removing-tenant-records-cleanup-vms). |
 | **EXIT** *(bottom-right, gray)*        | Closes the GUI.                                                         |
-| **⚙ Settings** *(top-right)*           | Remember last choices, check for newer Windows builds, storage used, and **RESET VM-PILOT**. See [Settings, updates and reset](#settings-updates-and-reset). |
+| **⚙ Settings** *(top-right)*           | Remember last choices, check for newer Windows builds, network switch, export folder, storage used, and **RESET VM-PILOT**. See [Settings, updates and reset](#settings-updates-and-reset). |
 
 Status text and an indeterminate progress bar show what stage you're at.
 On success, the run renders a centered **Complete** in green plus a
 **DEVICE SERIAL** block — the serial is auto-copied to your clipboard
-ready to paste. In Offline mode it also shows a **HARDWARE HASH SAVED TO**
-block with the full CSV path and an **Open folder** link that opens
-Explorer with the file selected. Errors render in red in the same slot.
+ready to paste. In Offline mode a popup then shows the full CSV path, with
+**OPEN FOLDER** to open Explorer with the file selected. Errors render in
+red in the same slot.
 
 ## First-run behavior
 
@@ -395,6 +394,8 @@ immediately, per user, to `%APPDATA%\VM-Pilot\settings.json`.
 - **Network switch**: the Hyper-V switch new VMs connect to, and
   **CREATE…** for a new External switch. Saved even when Remember my last
   choices is off. See [Selecting the right switch](#selecting-the-right-switch).
+- **Export folder**: where Offline collection saves the hash or identifier
+  CSV; **BROWSE…** picks another. `C:\Autopilot CSV Collection\` by default.
 - **Storage**: how many VMs, parents, media files, catalogs and CSVs VM-Pilot
   has on this PC, and how much space they use.
 - **RESET VM-PILOT…**: see [Resetting state](#resetting-state).
@@ -528,7 +529,7 @@ then confirm an **Are you sure?** prompt before anything is deleted:
 | Cached Microsoft catalogs | `C:\Tools\WinVHDX\catalogs\` | Yes |
 | VM-Pilot settings | `%APPDATA%\VM-Pilot\` | Yes |
 | Old community-script cache (0.5.0 and earlier) | `C:\Tools\VMPilot\` | Yes |
-| Collected hash / identifier CSVs | `C:\Autopilot CSV Collection\` | **No**: these are results, not cache |
+| Collected hash / identifier CSVs (`AutoPilotHWID-*.csv`, `AutoPilotID-*.csv`) | The export folder, `C:\Autopilot CSV Collection\` by default | **No**: these are results, not cache |
 
 **Only VM-Pilot's own VMs are ever listed.** A VM counts as VM-Pilot's when
 its Notes carry the `Created by VM-Pilot` tag (every VM since 0.9.0), or when
@@ -590,7 +591,7 @@ Esc cancels when a secondary button is present.
 
 | Mode    | Location                                                                  |
 | ------- | ------------------------------------------------------------------------- |
-| Offline | `C:\Autopilot CSV Collection\` on the host — `AutoPilotHWID-<serial>.csv` (v1) or `AutoPilotID-<serial>.csv` (v2). |
+| Offline | The export folder on the host (**Settings → Export folder**, `C:\Autopilot CSV Collection\` by default) — `AutoPilotHWID-<serial>.csv` (v1) or `AutoPilotID-<serial>.csv` (v2). |
 | Online  | Imported directly into your Intune tenant; the CSV exists only inside the VM at `C:\HWID\` and is discarded with the VM. |
 
 ## PowerShell 7 only
@@ -624,14 +625,14 @@ edit it.
   edit one and your editor strips the BOM, 5.1 re-reads it as Windows-1252
   and mis-tokenizes non-ASCII characters (em-dashes, etc.). Fix: re-save the
   file as **"UTF-8 with BOM"**, or run it under `pwsh` (PowerShell 7). See
-  the PowerShell note below.
+  [PowerShell 7 only](#powershell-7-only).
 - **Sign-in succeeds but upload returns 403** — your account doesn't have
   the `DeviceManagementServiceConfig.ReadWrite.All` scope granted in your
   tenant. Have an admin grant consent.
-- **Script imports + syncs but doesn't reboot** — you're missing the
-  `-Assign` flag in the community script invocation. The community script
-  needs all three: `-Online -Assign -Reboot`. VM-Pilot ships this combo by
-  default; if you've forked the in-VM GUI, double-check.
+- **Online v1 imports + syncs but doesn't reboot** — the community script
+  only reboots when run with all three of `-Online -Assign -Reboot`. The
+  in-VM `Get-WindowsAutopilotImportGUICommunity` GUI passes them for v1; if
+  you've forked it or run the community script by hand, check for `-Assign`.
 - **Build fails with "The handle is invalid"** — fixed in 0.7.1. Media is
   downloaded with **BITS** (which is what feeds the live percentage on the
   progress bar); a broken or disabled BITS service used to surface as

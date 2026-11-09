@@ -47,6 +47,18 @@ $VMPilotDefaultSettings = [ordered]@{
     # Parent VHDX size from the build wizard (30-50 GB); every VM built on
     # that parent inherits it. Saved whatever RememberLastChoices says.
     DiskGB    = 50
+    # Host folder offline collection copies the CSV to; empty = the default
+    # ($VMPilotPaths.Csv). Saved whatever RememberLastChoices says.
+    ExportFolder = ''
+    # Group tags used for v1 collection, newest first, offered in the
+    # GROUP TAG dropdown. Saved whatever RememberLastChoices says.
+    GroupTags    = @()
+}
+
+function Get-VMPilotExportFolder {
+    # Where collected CSVs land: the Settings choice, else the default.
+    param([System.Collections.IDictionary]$Settings = (Get-VMPilotSettings))
+    if ([string]::IsNullOrWhiteSpace($Settings.ExportFolder)) { $VMPilotPaths.Csv } else { "$($Settings.ExportFolder)" }
 }
 
 function Get-VMPilotSettings {
@@ -149,8 +161,10 @@ function Remove-VMPilotVM {
 }
 
 function Get-VMPilotFolderSize {
-    param([string]$Path, [string[]]$Include = @('*'))
-    $f = @(Get-ChildItem -Path $Path -File -Recurse -Include $Include -ErrorAction SilentlyContinue)
+    param([string]$Path, [string[]]$Include = @('*'), [switch]$NoRecurse)
+    # -Include only filters a wildcard path when not recursing, hence '\*'.
+    $f = if ($NoRecurse) { @(Get-ChildItem -Path (Join-Path $Path '*') -File -Include $Include -ErrorAction SilentlyContinue) }
+         else            { @(Get-ChildItem -Path $Path -File -Recurse -Include $Include -ErrorAction SilentlyContinue) }
     [pscustomobject]@{ Files = $f; Count = $f.Count; Bytes = [long](($f | Measure-Object Length -Sum).Sum) }
 }
 
@@ -171,7 +185,9 @@ function Get-VMPilotInventory {
     $records = @($parents | ForEach-Object { Get-VMPilotParentRecordPath $_.FullName } | Where-Object { Test-Path -LiteralPath $_ })
     $media   = Get-VMPilotFolderSize $VMPilotPaths.Media @('*.esd', '*.iso', '*.wim')
     $cats    = Get-VMPilotFolderSize $VMPilotPaths.Catalogs @('*.xml')
-    $csv     = Get-VMPilotFolderSize $VMPilotPaths.Csv @('*.csv')
+    # The export folder may be one the user also keeps other files in, so only
+    # VM-Pilot's own CSV names count, and only at its top level.
+    $csv     = Get-VMPilotFolderSize (Get-VMPilotExportFolder) @('AutoPilotHWID-*.csv', 'AutoPilotID-*.csv') -NoRecurse
     $legacy  = Get-VMPilotFolderSize $VMPilotPaths.Legacy
     $settingsExists = Test-Path -LiteralPath $VMPilotSettingsFile
 

@@ -29,8 +29,9 @@
     Adds ~10-30 min to the next build.
 
 .PARAMETER IncludeCsv
-    Also delete the collected CSVs under C:\Autopilot CSV Collection. Off by
-    default: those are results, not cache.
+    Also delete the collected CSVs (AutoPilotHWID-*.csv / AutoPilotID-*.csv)
+    in the export folder chosen in Settings, C:\Autopilot CSV Collection by
+    default. Off by default: those are results, not cache.
 
 .PARAMETER Force
     Skip the interactive confirmation prompt. Useful for scripted CI.
