@@ -1,7 +1,7 @@
 ﻿@{
     # ----- Identity -----
     RootModule        = 'VM-Pilot.psm1'
-    ModuleVersion     = '0.9.0'
+    ModuleVersion     = '1.0.0'
     GUID              = '5a7b4c3d-9e1f-4a2b-8c5d-1e2f3a4b5c6d'
     Author            = 'Mark Orr'
     CompanyName       = 'Mark Orr'
@@ -49,7 +49,7 @@
             LicenseUri   = 'https://github.com/markorr321/VM-Pilot/blob/main/LICENSE'
             ProjectUri   = 'https://github.com/markorr321/VM-Pilot'
             ReleaseNotes = @'
-0.9.0
+1.0.0
 - Language selection. A LANGUAGE dropdown lists the 38 languages Microsoft
   publishes, read from its catalog, and the media is downloaded in that
   language. Get-Win11VHDX.ps1 already took -OSLanguage; the GUI now passes it.
@@ -117,8 +117,6 @@
 - VMPilot.bat is gone. Start-VMPilot is the only way to launch VM-Pilot; from
   a clone, Import-Module .\VM-Pilot.psd1 first. PowerShell 7 is still
   enforced by the manifest.
-
-0.8.0
 - The OSD module is no longer used or installed. Media now resolves straight
   from Microsoft's own catalog (products.xml, the one the Media Creation Tool
   reads): VMPilotMediaCatalog.ps1 fetches the current products.cab from

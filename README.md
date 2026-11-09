@@ -441,7 +441,7 @@ gets no address, use Default Switch instead.
 
 ### Update available
 
-Every parent built by 0.9.0 or later gets a small build record next to it
+Every parent built by 1.0.0 or later gets a small build record next to it
 (`Win11-26H2.vhdx.json`: release, language, exact build, source media, build
 date). When VM-Pilot opens it refreshes Microsoft's catalog in the background
 and compares:
@@ -543,7 +543,7 @@ then confirm an **Are you sure?** prompt before anything is deleted:
 | Collected hash / identifier CSVs (`AutoPilotHWID-*.csv`, `AutoPilotID-*.csv`) | The export folder, `C:\Autopilot CSV Collection\` by default | **No**: these are results, not cache |
 
 **Only VM-Pilot's own VMs are ever listed.** A VM counts as VM-Pilot's when
-its Notes carry the `Created by VM-Pilot` tag (every VM since 0.9.0), or when
+its Notes carry the `Created by VM-Pilot` tag (every VM since 1.0.0), or when
 it runs on a differencing disk whose parent is a VM-Pilot parent (catches VMs
 from earlier versions). Every other VM on the host is left alone. Records in
 Intune / Autopilot / Entra ID are not removed; use **CLEANUP VMs** with *Also

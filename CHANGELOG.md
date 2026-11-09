@@ -3,10 +3,10 @@
 All notable changes to VM-Pilot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased] — `dev` branch (manifest version 0.9.0)
+## [1.0.0] — unreleased
 
-Everything below is on the local `dev` branch, on top of the published
-0.7.1 (`main`). It folds together what was developed as 0.8.0 and 0.9.0.
+Everything since the published 0.7.1. It folds together what was developed
+as 0.8.0 and 0.9.0, neither of which was published.
 
 **Highlights**
 

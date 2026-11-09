@@ -111,7 +111,7 @@ function Get-VMPilotParents {
 
 function Get-VMPilotVMs {
     <#
-      VMs VM-Pilot built: tagged in Notes (every VM since 0.9.0), or on a
+      VMs VM-Pilot built: tagged in Notes (every VM since 1.0.0), or on a
       differencing disk whose parent is a VM-Pilot parent (catches VMs from
       earlier versions). Returns VM objects with a Reason note property.
     #>
@@ -261,7 +261,7 @@ function Get-VMPilotUpdateState {
       the same release, language and channel. State is one of:
         Current          - built from the newest build Microsoft lists
         UpdateAvailable  - Microsoft lists a newer build
-        Unknown          - no build record (built before 0.9.0, or by hand)
+        Unknown          - no build record (built before 1.0.0, or by hand)
       Builds are compared by UBR (the number after the build, 9711 in
       26300.9711): Windows 10 22H2 images report base build 19041 while the
       catalog says 19045, but the UBR always matches.
