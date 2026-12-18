@@ -211,7 +211,7 @@ above.
 | **Memory / Disk** — under the sliders  | The host's free memory and free space on the drive holding `C:\VMs`, refreshed every 5 seconds. Amber when the RAM setting is more than the host has free, when the host has under 16 GB in total, or when the drive has under ~10 GB (a new VM) or ~30 GB (a parent still to build). VM-Pilot asks before a run or build that won't fit; you can continue anyway. |
 | **AUTOPILOT VERSION** — v1 Hash / v2 Identifier *(Offline only)* | What the CSV holds: the v1 hardware hash, or the v2 device identifier. See [Offline mode](#offline-mode-csv). Defaults to v1. |
 | **GROUP TAG** *(Offline only)*         | Optional, v1 only. Adds a `Group Tag` column to the CSV; leave blank to omit. Type a tag or pick one of the last 10 you used from the dropdown. |
-| **COLLECT HWID** / **COLLECT & UPLOAD** | Label changes with mode. Kicks off the run.                            |
+| **CREATE VM**                          | Kicks off the run. Offline adds what it collects: **CREATE VM & COLLECT HWID** (v1) or **CREATE VM & COLLECT IDENTIFIER** (v2). Online reads just **CREATE VM**, because the import happens later, inside the VM. |
 | **OPEN AUTOPILOT** *(bottom-left)*     | Launches the Intune AutoPilot Devices page in your default browser.    |
 | **SETUP** *(bottom, green)*            | Opens the **Get Windows Install Media** wizard for the selected release and language: **DOWNLOAD & BUILD** pulls official media from Microsoft and builds the parent VHDX end to end (live download + apply percentages, auto-named by the release inside the image); **USE EXISTING ISO** does the same from media you already have. Warns first if a parent VHDX already exists or a VM depends on it. |
 | **CLEANUP VMs** *(bottom-right, red)*  | Opens a dialog listing every Hyper-V VM with per-row checkboxes plus Remove Selected / Remove All buttons. Each removal stops the VM, deletes it, and wipes its `C:\VMs\<name>` folder. An optional **Also remove records from Intune / Autopilot / Entra ID** checkbox additionally offboards each removed VM's cloud identity (records-only, keyed on BIOS serial) — see [Removing tenant records](#removing-tenant-records-cleanup-vms). |
@@ -238,7 +238,7 @@ red in the same slot.
   it will use and warns that this PC's network drops for a few seconds.
   **NOT NOW** opens the main window anyway. See
   [Selecting the right switch](#selecting-the-right-switch).
-- **First click of COLLECT HWID** — if no cached parent VHDX exists for the
+- **First click of CREATE VM** — if no cached parent VHDX exists for the
   selected **WINDOWS RELEASE** and **LANGUAGE**, the **Get Windows Install
   Media** wizard opens. **DOWNLOAD & BUILD** handles it end to end:
   ~10-30 min for the media download (live percentage) plus ~5-10 min for the

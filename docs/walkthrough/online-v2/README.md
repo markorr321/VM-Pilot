@@ -10,9 +10,9 @@ the internet.
 ## Start the VM
 
 **Step 1.** Select **Online**, keep **Win11 26H2**, and name the VM. The
-screenshots use **Demo-004**. Click **COLLECT & UPLOAD**.
+screenshots use **Demo-004**. Click **CREATE VM**.
 
-![Online, COLLECT & UPLOAD](../../images/online-v2-01-collect-and-upload.png)
+![Online, CREATE VM](../../images/online-v2-01-collect-and-upload.png)
 
 **Step 2.** VM-Pilot creates and starts the VM, then shows **Complete** and
 copies the device serial to your clipboard. In the VM's window, Windows setup

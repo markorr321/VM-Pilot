@@ -12,7 +12,7 @@ it enrolls.
 **Step 1.** Select **Offline** and **v2 Identifier**, keep **Win11 26H2**,
 and give the VM a name. The screenshots use **Demo-002**. There's no **GROUP
 TAG**, since device preparation targets an Entra group instead, and the
-button reads **COLLECT IDENTIFIER**. Click it.
+button reads **CREATE VM & COLLECT IDENTIFIER**. Click it.
 
 **Step 2.** VM-Pilot creates the VM, starts it, and reads its identifier
 while Windows sets itself up. A window onto the VM opens; there's nothing to

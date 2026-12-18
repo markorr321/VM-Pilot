@@ -19,9 +19,9 @@ Intune can target the device by it. The screenshots use **O365**.
 
 ![Entering a group tag](../../images/offline-v1-hash-02-group-tag.png)
 
-**Step 3.** Click **COLLECT HWID**.
+**Step 3.** Click **CREATE VM & COLLECT HWID**.
 
-![Click COLLECT HWID](../../images/offline-v1-hash-03-collect-hwid.png)
+![Click CREATE VM & COLLECT HWID](../../images/offline-v1-hash-03-collect-hwid.png)
 
 **Step 4.** VM-Pilot creates the VM and puts a small collection script on
 its disk. The status line shows each stage.

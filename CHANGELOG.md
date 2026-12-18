@@ -127,6 +127,10 @@ as 0.8.0 and 0.9.0, neither of which was published.
 - **The CSV's saved location is shown in a popup** with **OPEN FOLDER**,
   instead of in a block under the serial that the main window no longer
   had room for.
+- **The main button says CREATE VM in every mode.** Online reads
+  **CREATE VM**, not COLLECT & UPLOAD, because the import happens later,
+  inside the VM. Offline reads **CREATE VM & COLLECT HWID** or
+  **CREATE VM & COLLECT IDENTIFIER**.
 - **GROUP TAG is a dropdown of recent tags**, beside **AUTOPILOT VERSION**
   and the same height as its buttons. Type a new tag or pick one of the
   last 10 used.

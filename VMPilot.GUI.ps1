@@ -1396,7 +1396,7 @@ $xaml = @"
     </Grid>
 
     <!-- Primary button -->
-    <Button Grid.Row="6" x:Name="RunButton" Content="COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,4,0,16"/>
+    <Button Grid.Row="6" x:Name="RunButton" Content="CREATE VM &amp; COLLECT HWID" Style="{StaticResource PrimaryButton}" Margin="0,4,0,16"/>
 
     <!-- Divider -->
     <Border Grid.Row="7" Height="1" Background="#2A2A2A" Margin="0,0,0,16"/>
@@ -1535,15 +1535,15 @@ $window.Add_SourceInitialized({
 # (Manufacturer,Model,Serial), which has no group tag, so that field hides.
 function Update-ModeUI {
     if ($ModeOnline.IsChecked) {
-        $RunButton.Content        = 'COLLECT & UPLOAD'
+        $RunButton.Content        = 'CREATE VM'
         $OfflinePanel.Visibility  = 'Collapsed'
     } else {
         $OfflinePanel.Visibility  = 'Visible'
         if ($ApV2.IsChecked) {
-            $RunButton.Content        = 'COLLECT IDENTIFIER'
+            $RunButton.Content        = 'CREATE VM & COLLECT IDENTIFIER'
             $GroupTagPanel.Visibility = 'Collapsed'
         } else {
-            $RunButton.Content        = 'COLLECT HWID'
+            $RunButton.Content        = 'CREATE VM & COLLECT HWID'
             $GroupTagPanel.Visibility = 'Visible'
         }
     }
@@ -2355,9 +2355,9 @@ function Start-Workflow {
         function Restore-Button {
             $Window.Dispatcher.Invoke([Action]{
                 $RunButton.IsEnabled = $true
-                if ($ModeOnline.IsChecked)  { $RunButton.Content = 'COLLECT & UPLOAD' }
-                elseif ($ApV2.IsChecked)    { $RunButton.Content = 'COLLECT IDENTIFIER' }
-                else                        { $RunButton.Content = 'COLLECT HWID' }
+                if ($ModeOnline.IsChecked)  { $RunButton.Content = 'CREATE VM' }
+                elseif ($ApV2.IsChecked)    { $RunButton.Content = 'CREATE VM & COLLECT IDENTIFIER' }
+                else                        { $RunButton.Content = 'CREATE VM & COLLECT HWID' }
                 $ActivityBar.Visibility = 'Collapsed'
                 $StatusText.Text = ''
             })

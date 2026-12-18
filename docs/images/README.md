@@ -3,7 +3,10 @@
 The images used by the [walkthrough](../walkthrough/), listed by page and
 step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
-**To reshoot:** nothing at the moment.
+**To reshoot:** the 13 images marked ⟳. They still show the main button's old
+label (COLLECT & UPLOAD, COLLECT HWID or COLLECT IDENTIFIER); it now reads
+CREATE VM, CREATE VM & COLLECT HWID or CREATE VM & COLLECT IDENTIFIER. The
+main README also uses `online-v1-02-vm-created.png`.
 
 ## Set up VM-Pilot
 
@@ -11,7 +14,7 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 | --- | --- | --- |
 | 1 | `setup-01-enable-hyperv.png` ✓ | Hyper-V Required dialog |
 | 2 | `setup-02-create-switch.png` ✓ | Create a network switch? dialog |
-| 3 | `setup-03-not-built.png` ✓ | Main window, 26H2 **Not built**, SETUP highlighted |
+| 3 | `setup-03-not-built.png` ⟳ | Main window, 26H2 **Not built**, SETUP highlighted |
 | 4 | `setup-04-download-and-build.png` ✓ | Install media wizard, DOWNLOAD & BUILD highlighted |
 | 5 | `setup-05-downloading.png` ✓ | Wizard downloading |
 | 6 | `setup-06-applying.png` ✓ | Wizard applying the image (78%) |
@@ -22,15 +25,15 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
 | Step | File | Capture |
 | --- | --- | --- |
-| 1 | `offline-v1-hash-01-name-vm.png` ✓ | VM name highlighted, 26H2 **Ready** |
-| 2 | `offline-v1-hash-02-group-tag.png` ✓ | Group tag highlighted |
-| 3 | `offline-v1-hash-03-collect-hwid.png` ✓ | COLLECT HWID highlighted |
+| 1 | `offline-v1-hash-01-name-vm.png` ⟳ | VM name highlighted, 26H2 **Ready** |
+| 2 | `offline-v1-hash-02-group-tag.png` ⟳ | Group tag highlighted |
+| 3 | `offline-v1-hash-03-collect-hwid.png` ⟳ | CREATE VM & COLLECT HWID highlighted |
 | 4 | `offline-v1-hash-04-creating-vm.png` ✓ | "Creating virtual machine…" |
 | 5 | `offline-v1-hash-05-collecting-hash.png` ✓ | "Collecting hardware hash inside VM…" |
 | 5 | *optional* | The vmconnect window while the VM collects |
-| 6 | `offline-v1-hash-06-hash-saved.png` ✓ | Complete + Hardware hash saved popup |
+| 6 | `offline-v1-hash-06-hash-saved.png` ⟳ | Complete + Hardware hash saved popup |
 | 6 | *optional* | Explorer with the CSV selected, after OPEN FOLDER |
-| 7 | `offline-v1-hash-07-open-autopilot.png` ✓ | OPEN AUTOPILOT highlighted |
+| 7 | `offline-v1-hash-07-open-autopilot.png` ⟳ | OPEN AUTOPILOT highlighted |
 | 8 | `offline-v1-hash-08-intune-import.png` ✓ | Windows Autopilot devices, Import highlighted |
 | 9 | `offline-v1-hash-09-select-csv.png` ✓ | Add Autopilot devices, file picker highlighted |
 | 10 | `offline-v1-hash-10-csv-checked.png` ✓ | Rows formatted correctly, Import highlighted |
@@ -46,7 +49,7 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 | Step | File | Capture |
 | --- | --- | --- |
 | 2 | `offline-v2-identifier-01-collect-identifier.png` ✓ | Demo-002, v2 Identifier, run under way ("Booting VM…") |
-| 3 | `offline-v2-identifier-02-identifier-saved.png` ✓ | Complete + Device identifier saved popup |
+| 3 | `offline-v2-identifier-02-identifier-saved.png` ⟳ | Complete + Device identifier saved popup |
 | 4 | `offline-v2-identifier-03-corporate-identifiers.png` ✓ | Corporate device identifiers tab, Add highlighted |
 | 5 | `offline-v2-identifier-04-identifier-type.png` ✓ | Identifier type selected |
 | 6 | `offline-v2-identifier-05-select-file.png` ✓ | File picker highlighted |
@@ -60,8 +63,8 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
 | Step | File | Capture |
 | --- | --- | --- |
-| 1 | `online-v1-01-collect-and-upload.png` ✓ | Demo-003, Online, COLLECT & UPLOAD highlighted |
-| 2 | `online-v1-02-vm-created.png` ✓ | Complete + device serial |
+| 1 | `online-v1-01-collect-and-upload.png` ⟳ | Demo-003, Online, CREATE VM highlighted |
+| 2 | `online-v1-02-vm-created.png` ⟳ | Complete + device serial |
 | 3 | `online-v1-03-cd-to-root.png` ✓ | `cd \` at Shift+F10 |
 | 4 | `online-v1-04-import-bat.png` ✓ | `import.bat` |
 | 5 | `online-v1-05-installing-from-gallery.png` ✓ | Installing the import tool from the PowerShell Gallery |
@@ -79,8 +82,8 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
 | Step | File | Capture |
 | --- | --- | --- |
-| 1 | `online-v2-01-collect-and-upload.png` ✓ | Demo-004, Online, COLLECT & UPLOAD highlighted |
-| 2 | `online-v2-02-vm-created.png` ✓ | Complete + device serial |
+| 1 | `online-v2-01-collect-and-upload.png` ⟳ | Demo-004, Online, CREATE VM highlighted |
+| 2 | `online-v2-02-vm-created.png` ⟳ | Complete + device serial |
 | 3 | `online-v2-03-cd-to-root.png` ✓ | `cd` to the root at Shift+F10 |
 | 4 | `online-v2-04-import-bat.png` ✓ | `import.bat` |
 | 5 | `online-v2-05-register-device.png` ✓ | Device Preparation, REGISTER THIS DEVICE highlighted |
@@ -114,7 +117,7 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
 | Step | File | Capture |
 | --- | --- | --- |
-| 1 | `cleanup-01-cleanup-button.png` ✓ | CLEANUP VMs highlighted |
+| 1 | `cleanup-01-cleanup-button.png` ⟳ | CLEANUP VMs highlighted |
 | 2 | `cleanup-02-remove-all.png` ✓ | VM Cleanup listing Demo-002 to Demo-005, REMOVE ALL highlighted |
 | 3 | `cleanup-03-confirm-remove-all.png` ✓ | Confirm Remove ALL, REMOVE ALL highlighted |
 | 4 | `cleanup-04-no-vms.png` ✓ | VM Cleanup showing (no VMs) |
@@ -123,7 +126,7 @@ step. ✓ = captured and in use. ⟳ = captured, but needs reshooting.
 
 | Step | File | Capture |
 | --- | --- | --- |
-| 1 | `reset-01-settings-button.png` ✓ | ⚙ highlighted |
+| 1 | `reset-01-settings-button.png` ⟳ | ⚙ highlighted |
 | 2 | `reset-02-settings.png` ✓ | Settings, RESET VM-PILOT… highlighted |
 | 3 | `reset-03-categories.png` ✓ | Reset VM-Pilot categories and item list, RESET highlighted |
 | 4 | `reset-04-are-you-sure.png` ✓ | Are you sure? summary, YES, RESET highlighted |
